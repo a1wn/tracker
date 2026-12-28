@@ -204,12 +204,12 @@
       margin-top: 2px;
     }
 
-    /* Symmetrical Tabs */
+    /* Symmetrical Tabs (4 equal columns) */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       border: 1px solid var(--border-strong);
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     .tab-btn {
@@ -240,37 +240,84 @@
     .view { display: none; }
     .view.active { display: block; }
 
-    /* Day Navigator */
-    .day-nav {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      align-items: center;
-      gap: 16px;
-      padding: 14px 16px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+    /* Prominent Date Banner (extra graytone) */
+    .day-banner {
+      border: 1px solid var(--border-strong);
+      background: #eaeaea;
       margin-bottom: 12px;
     }
 
-    .day-nav-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .day-nav-info {
-      text-align: right;
+    .day-banner-top {
+      padding: 16px 16px 12px;
+      text-align: center;
     }
 
     .day-title {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--black);
     }
 
     .day-meta {
       font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 4px;
+    }
+
+    .day-banner-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* Settings Cards */
+    .settings-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .settings-box {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 16px;
+    }
+
+    .settings-box h2 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
     }
 
     /* Progress Bar */
@@ -674,11 +721,10 @@
       .summary-cell { padding: 10px 12px; }
       .summary-cell .value { font-size: 18px; }
       .tabs { margin-bottom: 12px; }
-      .tab-btn { padding: 9px 6px; font-size: 11px; }
-      .day-nav { grid-template-columns: 1fr; padding: 10px 12px; gap: 8px; }
-      .day-nav-controls { flex-wrap: wrap; }
-      .day-nav-info { text-align: left; }
-      .day-title { font-size: 14px; }
+      .tab-btn { padding: 9px 4px; font-size: 10px; letter-spacing: 0.03em; }
+      .day-banner-top { padding: 14px 12px 10px; }
+      .day-title { font-size: 17px; }
+      .day-banner-controls { padding: 8px; gap: 5px; }
       .check-row { padding: 11px 12px; gap: 10px; }
       .check-title { font-size: 13px; }
       .yn-group { width: 124px; gap: 4px; }
@@ -699,59 +745,41 @@
   <div class="container">
     <header>
       <div class="brand">
-        <h1 id="brandTitle">Jahres-Tracker 2027</h1>
-        <p id="brandSub">Tagesprotokoll &middot; 365 Tage &middot; Schwarz-Wei&szlig;</p>
+        <h1 id="brandTitle">Tracker 2027</h1>
       </div>
       <div class="header-actions">
-        <div class="year-switch" id="yearSwitch">
-          <button class="year-btn" data-year="2026">2026</button>
-          <button class="year-btn" data-year="2027">2027</button>
-          <button class="year-btn" data-year="2028">2028</button>
-        </div>
-        <button id="btnCustomCats">+ Kategorie</button>
-        <button id="btnExport">Export JSON</button>
-        <button id="btnImport">Import JSON</button>
-        <input type="file" id="importFile" accept=".json" style="display:none" />
+        <button id="btnQuickPull" title="Aus Cloud neu laden" style="display:none; padding:5px 9px; font-size:12px;">&#8635;</button>
+        <button class="sync-pill" id="btnHeaderSync" title="Zu Settings">
+          <span class="sync-dot" id="headerSyncDot"></span>
+          <span id="headerSyncLabel">Lokal</span>
+        </button>
       </div>
     </header>
-
-    <!-- Cloud & Local Sync Status Bar -->
-    <div class="sync-bar">
-      <div class="sync-status">
-        <span class="sync-dot" id="syncDot"></span>
-        <span id="syncText">Nicht synchronisiert (nur lokal im Browser) &mdash; verbinde <strong>GitHub Sync</strong> f&uuml;r PC &amp; Handy.</span>
-      </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button id="btnCloudPull" style="display:none">Neu laden</button>
-        <button id="btnForceSave" style="display:none">Jetzt speichern</button>
-        <button id="btnGitHubSync" class="solid">GitHub Sync</button>
-        <button id="btnConnectFile" title="Nur Desktop (Chrome/Edge)">Lokale JSON</button>
-      </div>
-    </div>
 
     <!-- 4-Column Symmetrical Summary -->
     <div class="summary-grid" id="summaryGrid"></div>
 
-    <!-- 3-Column Symmetrical Tabs -->
+    <!-- 4-Column Symmetrical Tabs -->
     <div class="tabs">
-      <button class="tab-btn active" data-view="daily">Tages-Check</button>
+      <button class="tab-btn active" data-view="daily">Check</button>
       <button class="tab-btn" data-view="stats">Auswertung</button>
-      <button class="tab-btn" data-view="calendar" id="tabCalendar">Kalender (365)</button>
+      <button class="tab-btn" data-view="calendar" id="tabCalendar">Kalender</button>
+      <button class="tab-btn" data-view="settings">Settings</button>
     </div>
 
     <!-- VIEW 1: DAILY -->
     <section id="view-daily" class="view active">
-      <div class="day-nav">
-        <div class="day-nav-controls">
+      <div class="day-banner">
+        <div class="day-banner-top">
+          <div class="day-title" id="dayTitle">&mdash;</div>
+          <div class="day-meta" id="dayMeta"></div>
+        </div>
+        <div class="day-banner-controls">
           <button id="btnPrevDay">&larr;</button>
           <input type="date" id="datePicker" min="2027-01-01" max="2027-12-31" />
           <button id="btnNextDay">&rarr;</button>
-          <button id="btnToday">Aktuell</button>
-          <button id="btnResetDay">Tag zur&uuml;cksetzen</button>
-        </div>
-        <div class="day-nav-info">
-          <div class="day-title" id="dayTitle">&mdash;</div>
-          <div class="day-meta" id="dayMeta"></div>
+          <button id="btnToday">Heute</button>
+          <button id="btnResetDay">Zur&uuml;cksetzen</button>
         </div>
       </div>
 
@@ -811,64 +839,65 @@
       </div>
       <div class="calendar-grid" id="calendarGrid"></div>
     </section>
-  </div>
+    <!-- VIEW 4: SETTINGS -->
+    <section id="view-settings" class="view">
+      <div class="settings-stack">
+        <div class="settings-box">
+          <h2>Aktives Kalenderjahr</h2>
+          <div class="year-switch" id="yearSwitch" style="display:grid; width:100%; max-width:300px;">
+            <button class="year-btn" data-year="2026">2026</button>
+            <button class="year-btn" data-year="2027">2027</button>
+            <button class="year-btn" data-year="2028">2028</button>
+          </div>
+        </div>
 
-  <!-- MODAL: GITHUB GIST SYNC -->
-  <div class="modal-backdrop" id="ghModal">
-    <div class="modal">
-      <h2>GitHub Cloud-Sync (Geheimes Gist)</h2>
-      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
-        Gist-ID und Token werden <strong>nur lokal in diesem Browser</strong> gespeichert &mdash; niemals im Repository.
-      </p>
-      <div class="form-group">
-        <label for="ghGistId">Gist-ID (oder komplette Gist-URL)</label>
-        <input type="text" id="ghGistId" placeholder="z. B. a1b2c3d4e5f6... oder https://gist.github.com/..." autocomplete="off" />
-      </div>
-      <div class="form-group">
-        <label for="ghToken">GitHub Token (Classic, nur Scope: gist)</label>
-        <input type="password" id="ghToken" placeholder="ghp_..." autocomplete="off" />
-      </div>
-      <div class="form-group">
-        <label for="ghFilename">Dateiname im Gist</label>
-        <input type="text" id="ghFilename" value="daten.json" />
-      </div>
-      <div id="ghModalMsg" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
-      <div style="display:flex; justify-content:space-between; gap:6px; margin-top:12px; flex-wrap:wrap;">
-        <button id="btnGhDisconnect">Trennen</button>
-        <div style="display:flex; gap:6px;">
-          <button id="btnGhClose">Schlie&szlig;en</button>
-          <button id="btnGhSave" class="solid">Verbinden &amp; Sync</button>
+        <div class="settings-box">
+          <h2>GitHub Cloud-Sync (Geheimes Gist)</h2>
+          <div class="sync-status" style="margin-bottom:12px;">
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncText">Nicht synchronisiert (nur lokal im Browser).</span>
+          </div>
+          <div class="form-group">
+            <label for="ghGistId">Gist-ID (oder komplette Gist-URL)</label>
+            <input type="text" id="ghGistId" placeholder="z. B. a1b2c3d4e5f6... oder https://gist.github.com/..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="ghToken">GitHub Token (Classic, Scope: gist)</label>
+            <input type="password" id="ghToken" placeholder="ghp_..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="ghFilename">Dateiname im Gist</label>
+            <input type="text" id="ghFilename" value="daten.json" />
+          </div>
+          <div id="ghModalMsg" style="font-size:12px; color:var(--muted); margin-bottom:6px;"></div>
+          <div class="settings-actions">
+            <button id="btnGhSave" class="solid">Verbinden &amp; Sync</button>
+            <button id="btnCloudPull" style="display:none">Neu laden</button>
+            <button id="btnForceSave" style="display:none">Jetzt speichern</button>
+            <button id="btnGhDisconnect">Trennen</button>
+          </div>
+        </div>
+
+        <div class="settings-box" id="localFileBox">
+          <h2>Lokale JSON-Datei (Desktop)</h2>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            Direktes Lesen &amp; Schreiben in eine lokale <strong>daten.json</strong> (Chrome/Edge am PC).
+          </div>
+          <div class="settings-actions">
+            <button id="btnConnectFile">Lokale JSON verbinden</button>
+          </div>
+        </div>
+
+        <div class="settings-box">
+          <h2>Backup (Export / Import)</h2>
+          <div class="settings-actions">
+            <button id="btnExport">Export JSON</button>
+            <button id="btnImport">Import JSON</button>
+            <input type="file" id="importFile" accept=".json" style="display:none" />
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- MODAL: CUSTOM CATEGORIES -->
-  <div class="modal-backdrop" id="catModal">
-    <div class="modal">
-      <h2>Eigene Kategorie</h2>
-      <div class="form-group">
-        <label for="newCatName">Name</label>
-        <input type="text" id="newCatName" placeholder="z. B. Monatsrückblick" />
-      </div>
-      <div class="form-group">
-        <label for="newCatDesc">Beschreibung (optional)</label>
-        <input type="text" id="newCatDesc" placeholder="Kurzbeschreibung" />
-      </div>
-      <div class="form-group">
-        <label for="newCatCadence">Intervall</label>
-        <select id="newCatCadence">
-          <option value="monthly">Einmal im Monat (12 / Jahr)</option>
-          <option value="daily">Jeden Tag (365 / Jahr)</option>
-          <option value="weekday">Werktage Mo–Fr (261 / Jahr)</option>
-        </select>
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:12px;">
-        <button id="btnCloseModal">Schlie&szlig;en</button>
-        <button id="btnAddCat" class="solid">Hinzuf&uuml;gen</button>
-      </div>
-      <div class="custom-list" id="customCatList"></div>
-    </div>
+    </section>
   </div>
 
   <script>
@@ -1014,16 +1043,20 @@
 
       function updateSyncUI(connected, msg) {
         const dot = document.getElementById('syncDot');
+        const hDot = document.getElementById('headerSyncDot');
+        const hLabel = document.getElementById('headerSyncLabel');
         const text = document.getElementById('syncText');
         const btnSave = document.getElementById('btnForceSave');
         const btnPull = document.getElementById('btnCloudPull');
-        const btnGh = document.getElementById('btnGitHubSync');
+        const btnQuickPull = document.getElementById('btnQuickPull');
         const ghConfigured = Boolean(ghConfig.gistId && ghConfig.token);
         dot.classList.toggle('connected', connected);
+        hDot.classList.toggle('connected', connected);
+        hLabel.textContent = connected ? (ghConfigured ? 'Cloud Sync' : 'Lokal JSON') : 'Lokal';
         text.innerHTML = msg;
         btnSave.style.display = (connected || ghConfigured || fileHandle) ? 'inline-block' : 'none';
         btnPull.style.display = ghConfigured ? 'inline-block' : 'none';
-        btnGh.classList.toggle('solid', !ghConfigured && !fileHandle);
+        btnQuickPull.style.display = ghConfigured ? 'inline-block' : 'none';
       }
 
       // --- GitHub Gist Cloud Sync (stored ONLY in localStorage, never in HTML/Repo) ---
@@ -1938,13 +1971,16 @@
       }
 
       function renderYearChrome() {
-        const total = getTotalDays();
-        document.getElementById('brandTitle').textContent = `Jahres-Tracker ${activeYear}`;
-        document.getElementById('brandSub').innerHTML = `Tagesprotokoll &middot; ${total} Tage &middot; Schwarz-Wei&szlig;`;
-        document.getElementById('tabCalendar').textContent = `Kalender (${total})`;
+        document.getElementById('brandTitle').textContent = `Tracker ${activeYear}`;
         document.querySelectorAll('.year-btn').forEach(b => {
           b.classList.toggle('active', Number(b.dataset.year) === activeYear);
         });
+      }
+
+      function populateSettingsInputs() {
+        document.getElementById('ghGistId').value = ghConfig.gistId;
+        document.getElementById('ghToken').value = ghConfig.token;
+        document.getElementById('ghFilename').value = ghConfig.filename || 'daten.json';
       }
 
       function renderAll() {
@@ -1964,27 +2000,18 @@
       function switchView(name) {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
         document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${name}`));
+        if (name === 'settings') populateSettingsInputs();
       }
 
       document.querySelectorAll('.tab-btn').forEach(b => { b.onclick = () => switchView(b.dataset.view); });
+      document.getElementById('btnHeaderSync').onclick = () => switchView('settings');
+      document.getElementById('btnQuickPull').onclick = () => pullFromGist(false);
       document.getElementById('btnConnectFile').onclick = () => connectJsonFile();
       document.getElementById('btnForceSave').onclick = () => {
         if (fileHandle) writeToConnectedFile();
         if (ghConfig.gistId && ghConfig.token) pushToGist();
       };
       document.getElementById('btnCloudPull').onclick = () => pullFromGist(false);
-
-      // GitHub Sync Modal
-      const ghModal = document.getElementById('ghModal');
-      document.getElementById('btnGitHubSync').onclick = () => {
-        document.getElementById('ghGistId').value = ghConfig.gistId;
-        document.getElementById('ghToken').value = ghConfig.token;
-        document.getElementById('ghFilename').value = ghConfig.filename || 'daten.json';
-        document.getElementById('ghModalMsg').textContent = '';
-        ghModal.classList.add('open');
-      };
-      document.getElementById('btnGhClose').onclick = () => ghModal.classList.remove('open');
-      ghModal.onclick = (e) => { if (e.target === ghModal) ghModal.classList.remove('open'); };
 
       document.getElementById('btnGhSave').onclick = async () => {
         const gistId = extractGistId(document.getElementById('ghGistId').value);
@@ -1999,17 +2026,16 @@
         ghConfig = { gistId, token, filename };
         saveGhConfig();
         const ok = await pullFromGist(true);
-        if (ok) {
-          ghModal.classList.remove('open');
-        } else {
-          msgEl.textContent = 'Verbindung fehlgeschlagen. Bitte Gist-ID und Token (Scope: gist) prüfen.';
-        }
+        msgEl.textContent = ok
+          ? 'Verbunden und synchronisiert.'
+          : 'Verbindung fehlgeschlagen. Bitte Gist-ID und Token (Scope: gist) prüfen.';
       };
 
       document.getElementById('btnGhDisconnect').onclick = () => {
         ghConfig = { gistId: '', token: '', filename: 'daten.json' };
         localStorage.removeItem(GH_CONFIG_KEY);
-        ghModal.classList.remove('open');
+        populateSettingsInputs();
+        document.getElementById('ghModalMsg').textContent = 'Getrennt.';
         updateSyncUI(Boolean(fileHandle), fileHandle
           ? `Verbunden mit lokaler Datei <strong>${fileHandle.name}</strong>.`
           : `GitHub Sync getrennt (nur lokal im Browser).`);
@@ -2058,25 +2084,7 @@
       };
       document.getElementById('btnStichtagAuto').onclick = () => { stichtagManual = null; renderAll(); };
 
-      // Modal
-      const modal = document.getElementById('catModal');
-      document.getElementById('btnCustomCats').onclick = () => { renderCustomCatList(); modal.classList.add('open'); };
-      document.getElementById('btnCloseModal').onclick = () => modal.classList.remove('open');
-      modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
-
-      document.getElementById('btnAddCat').onclick = () => {
-        const name = document.getElementById('newCatName').value.trim();
-        const desc = document.getElementById('newCatDesc').value.trim();
-        const cadence = document.getElementById('newCatCadence').value;
-        if (!name) return;
-        state.customCategories.push({ id: 'cat_' + Date.now(), name, desc, cadence });
-        document.getElementById('newCatName').value = '';
-        document.getElementById('newCatDesc').value = '';
-        saveAndRefresh();
-        renderCustomCatList();
-      };
-
-      // Export / Import fallback
+      // Export / Import Backup
       document.getElementById('btnExport').onclick = () => {
         const blob = new Blob([JSON.stringify(buildSortedPayload(), null, 2) + '\n'], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -2106,10 +2114,12 @@
         importInput.value = '';
       };
 
-      // Hide desktop-only local file button on mobile browsers (e.g. Android Chrome)
+      // Hide desktop-only local file section on mobile browsers (e.g. Android Chrome)
       if (!('showOpenFilePicker' in window)) {
-        document.getElementById('btnConnectFile').style.display = 'none';
+        document.getElementById('localFileBox').style.display = 'none';
       }
+
+      populateSettingsInputs();
 
       // Register Service Worker for standalone PWA install on Android / Pixel 7a
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
