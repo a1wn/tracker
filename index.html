@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Jahres-Tracker (2026–2028)</title>
   <style>
     :root {
@@ -692,15 +695,17 @@
       </div>
     </header>
 
-    <!-- File Sync Status Bar for daten.json -->
+    <!-- Cloud & Local Sync Status Bar -->
     <div class="sync-bar">
       <div class="sync-status">
         <span class="sync-dot" id="syncDot"></span>
-        <span id="syncText">Speicherdatei: nicht verbunden (Zwischenspeicher aktiv) &mdash; w&auml;hle <strong>daten.json</strong> f&uuml;r direktes Speichern.</span>
+        <span id="syncText">Nicht synchronisiert (nur lokal im Browser) &mdash; verbinde <strong>GitHub Sync</strong> f&uuml;r PC &amp; Handy.</span>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btnCloudPull" style="display:none">Neu laden</button>
         <button id="btnForceSave" style="display:none">Jetzt speichern</button>
-        <button id="btnConnectFile" class="solid">daten.json verbinden</button>
+        <button id="btnGitHubSync" class="solid">GitHub Sync</button>
+        <button id="btnConnectFile" title="Nur Desktop (Chrome/Edge)">Lokale JSON</button>
       </div>
     </div>
 
@@ -784,6 +789,36 @@
       </div>
       <div class="calendar-grid" id="calendarGrid"></div>
     </section>
+  </div>
+
+  <!-- MODAL: GITHUB GIST SYNC -->
+  <div class="modal-backdrop" id="ghModal">
+    <div class="modal">
+      <h2>GitHub Cloud-Sync (Geheimes Gist)</h2>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Gist-ID und Token werden <strong>nur lokal in diesem Browser</strong> gespeichert &mdash; niemals im Repository.
+      </p>
+      <div class="form-group">
+        <label for="ghGistId">Gist-ID (oder komplette Gist-URL)</label>
+        <input type="text" id="ghGistId" placeholder="z. B. a1b2c3d4e5f6... oder https://gist.github.com/..." autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="ghToken">GitHub Token (Classic, nur Scope: gist)</label>
+        <input type="password" id="ghToken" placeholder="ghp_..." autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label for="ghFilename">Dateiname im Gist</label>
+        <input type="text" id="ghFilename" value="daten.json" />
+      </div>
+      <div id="ghModalMsg" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
+      <div style="display:flex; justify-content:space-between; gap:6px; margin-top:12px; flex-wrap:wrap;">
+        <button id="btnGhDisconnect">Trennen</button>
+        <div style="display:flex; gap:6px;">
+          <button id="btnGhClose">Schlie&szlig;en</button>
+          <button id="btnGhSave" class="solid">Verbinden &amp; Sync</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: CUSTOM CATEGORIES -->
@@ -899,7 +934,7 @@
       }
 
       // --- Sorted JSON Serialization & Normalization (2026 / 2027 / 2028) ---
-      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'custom'];
+      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'piano', 'clarinet', 'custom'];
 
       function sortDayObject(obj) {
         const sorted = {};
@@ -958,13 +993,135 @@
       function updateSyncUI(connected, msg) {
         const dot = document.getElementById('syncDot');
         const text = document.getElementById('syncText');
-        const btn = document.getElementById('btnConnectFile');
         const btnSave = document.getElementById('btnForceSave');
+        const btnPull = document.getElementById('btnCloudPull');
+        const btnGh = document.getElementById('btnGitHubSync');
+        const ghConfigured = Boolean(ghConfig.gistId && ghConfig.token);
         dot.classList.toggle('connected', connected);
         text.innerHTML = msg;
-        btn.textContent = connected ? 'Andere Datei wählen' : 'daten.json verbinden';
-        btn.classList.toggle('solid', !connected);
-        btnSave.style.display = connected ? 'inline-block' : 'none';
+        btnSave.style.display = (connected || ghConfigured || fileHandle) ? 'inline-block' : 'none';
+        btnPull.style.display = ghConfigured ? 'inline-block' : 'none';
+        btnGh.classList.toggle('solid', !ghConfigured && !fileHandle);
+      }
+
+      // --- GitHub Gist Cloud Sync (stored ONLY in localStorage, never in HTML/Repo) ---
+      const GH_CONFIG_KEY = 'tracker_github_sync_v1';
+      let ghConfig = loadGhConfig();
+      let ghPushTimer = null;
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(GH_CONFIG_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              gistId: (p.gistId || '').trim(),
+              token: (p.token || '').trim(),
+              filename: (p.filename || 'daten.json').trim() || 'daten.json'
+            };
+          }
+        } catch (e) { /* ignore */ }
+        return { gistId: '', token: '', filename: 'daten.json' };
+      }
+
+      function saveGhConfig() {
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+      }
+
+      function extractGistId(input) {
+        const clean = (input || '').trim().replace(/\/+$/, '');
+        if (!clean) return '';
+        const parts = clean.split('/');
+        return parts[parts.length - 1];
+      }
+
+      async function pullFromGist(mergeLocalIfGistEmpty = false) {
+        if (!ghConfig.gistId || !ghConfig.token) return false;
+        updateSyncUI(false, `Lade <strong>${ghConfig.filename}</strong> aus GitHub Gist...`);
+        try {
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(ghConfig.gistId)}`, {
+            method: 'GET',
+            cache: 'no-store',
+            headers: {
+              'Accept': 'application/vnd.github+json',
+              'Authorization': `Bearer ${ghConfig.token}`
+            }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status} (Gist-ID oder Token prüfen)`);
+          const gist = await res.json();
+          const fileObj = gist.files?.[ghConfig.filename] || Object.values(gist.files || {})[0];
+          const content = (fileObj?.content || '').trim();
+
+          let remoteDays = {};
+          let remoteCats = [];
+          if (content && content !== '{}') {
+            try {
+              const parsed = JSON.parse(content);
+              remoteDays = normalizeLoadedDays(parsed.days);
+              remoteCats = Array.isArray(parsed.customCategories) ? parsed.customCategories : [];
+            } catch (e) { console.warn('Gist Inhalt nicht lesbar:', e); }
+          }
+
+          const remoteHasData = Object.keys(remoteDays).length > 0 || remoteCats.length > 0;
+          const localHasData = Object.keys(state.days).length > 0 || state.customCategories.length > 0;
+
+          if (remoteHasData) {
+            state.days = remoteDays;
+            state.customCategories = remoteCats;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            const now = new Date();
+            const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            updateSyncUI(true, `GitHub Sync aktiv (<strong>${ghConfig.filename}</strong>) &middot; Geladen um ${ts}`);
+            renderAll();
+          } else if (mergeLocalIfGistEmpty && localHasData) {
+            await pushToGist();
+          } else {
+            updateSyncUI(true, `GitHub Sync aktiv (<strong>${ghConfig.filename}</strong>) &middot; Bereit.`);
+          }
+          return true;
+        } catch (err) {
+          console.error(err);
+          updateSyncUI(false, `GitHub Sync Fehler: ${err.message}`);
+          return false;
+        }
+      }
+
+      async function pushToGist() {
+        if (!ghConfig.gistId || !ghConfig.token) return false;
+        updateSyncUI(true, `Speichere <strong>${ghConfig.filename}</strong> in GitHub Gist...`);
+        try {
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(ghConfig.gistId)}`, {
+            method: 'PATCH',
+            headers: {
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${ghConfig.token}`
+            },
+            body: JSON.stringify({
+              files: {
+                [ghConfig.filename]: {
+                  content: JSON.stringify(buildSortedPayload(), null, 2) + '\n'
+                }
+              }
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status} (Schreibrecht "gist" prüfen)`);
+          const now = new Date();
+          const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+          updateSyncUI(true, `GitHub Sync aktiv (<strong>${ghConfig.filename}</strong>) &middot; Gespeichert um ${ts}`);
+          return true;
+        } catch (err) {
+          console.error(err);
+          updateSyncUI(false, `GitHub Speichern fehlgeschlagen: ${err.message}`);
+          return false;
+        }
+      }
+
+      function scheduleGistPush() {
+        if (!ghConfig.gistId || !ghConfig.token) return;
+        clearTimeout(ghPushTimer);
+        updateSyncUI(true, `GitHub Sync: &Auml;nderungen werden gespeichert...`);
+        ghPushTimer = setTimeout(() => { pushToGist(); }, 600);
       }
 
       async function writeToConnectedFile() {
@@ -1090,6 +1247,7 @@
       function saveState() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         writeToConnectedFile();
+        scheduleGistPush();
       }
 
       function getInitialDate(y = activeYear) {
@@ -1137,7 +1295,7 @@
         const weekdaysSoFar = daysSoFar.filter(isWeekday);
 
         let wakeDone = 0, sleepRhythmDone = 0, sleepLoggedDays = 0, sleepTotalHours = 0;
-        let sportDone = 0, phoneDone = 0, lordDone = 0;
+        let sportDone = 0, phoneDone = 0, lordDone = 0, pianoDone = 0, clarinetDone = 0;
         const sportSplit = {
           joggen: { done: 0, total: 0 },
           klimmzuege: { done: 0, total: 0 },
@@ -1157,6 +1315,8 @@
           if (d?.sport === true) { sportDone++; sportSplit[sp.key].done++; }
           if (d?.phone === true) phoneDone++;
           if (d?.lord === true) lordDone++;
+          if (d?.piano === true) pianoDone++;
+          if (d?.clarinet === true) clarinetDone++;
         }
 
         const sleepAvg = sleepLoggedDays > 0 ? sleepTotalHours / sleepLoggedDays : null;
@@ -1173,7 +1333,7 @@
         const uniVacTotalYear = getUsedUniVacations(`${activeYear}-12-31`);
         const uniRequiredYear = Math.max(0, totalWeekdays - uniVacTotalYear);
 
-        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0;
+        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0;
         for (const k of allDays) {
           const d = state.days[k];
           if (!d) continue;
@@ -1183,6 +1343,8 @@
           if (isWeekday(k) && d.uni === true) uniYear++;
           if (d.phone === true) phoneYear++;
           if (d.lord === true) lordYear++;
+          if (d.piano === true) pianoYear++;
+          if (d.clarinet === true) clarinetYear++;
         }
 
         const customStats = state.customCategories.map(cat => {
@@ -1223,7 +1385,9 @@
           (sleepRhythmDone / stichtagDoy) * 100,
           (sportDone / stichtagDoy) * 100,
           (phoneDone / stichtagDoy) * 100,
-          (lordDone / stichtagDoy) * 100
+          (lordDone / stichtagDoy) * 100,
+          (pianoDone / stichtagDoy) * 100,
+          (clarinetDone / stichtagDoy) * 100
         ];
         if (uniRequiredSoFar > 0) pcts.push((uniDone / uniRequiredSoFar) * 100);
         for (const cs of customStats) if (cs.denSoFar > 0) pcts.push((cs.doneSoFar / cs.denSoFar) * 100);
@@ -1248,6 +1412,8 @@
           },
           phone: { done: phoneDone, den: stichtagDoy, yearDone: phoneYear, yearDen: totalDays },
           lord: { done: lordDone, den: stichtagDoy, yearDone: lordYear, yearDen: totalDays },
+          piano: { done: pianoDone, den: stichtagDoy, yearDone: pianoYear, yearDen: totalDays },
+          clarinet: { done: clarinetDone, den: stichtagDoy, yearDone: clarinetYear, yearDen: totalDays },
           customStats
         };
       }
@@ -1281,6 +1447,12 @@
 
         total++; applicable++;
         if (d.lord === true) { filled++; done++; } else if (d.lord === false) { filled++; }
+
+        total++; applicable++;
+        if (d.piano === true) { filled++; done++; } else if (d.piano === false) { filled++; }
+
+        total++; applicable++;
+        if (d.clarinet === true) { filled++; done++; } else if (d.clarinet === false) { filled++; }
 
         for (const cat of state.customCategories) {
           if (cat.cadence === 'daily' || (cat.cadence === 'weekday' && weekday)) {
@@ -1472,7 +1644,7 @@
           uniRow.className = 'check-row row-off';
           uniRow.innerHTML = `
             <div>
-              <div class="check-title">Uni Lernen (6 Module à 15 Min. / 2h)<span class="tag">Mo–Fr</span></div>
+              <div class="check-title">Uni Lernen (6 Module à 20 Min. / 2h)<span class="tag">Mo–Fr</span></div>
               <div class="check-rule">Wochenende &mdash; kein Lerntag.</div>
             </div>
             <div style="text-align:right; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
@@ -1482,7 +1654,7 @@
           uniRow.className = 'check-row';
           uniRow.innerHTML = `
             <div>
-              <div class="check-title">Uni Lernen (6 Module à 15 Min. / 2h)<span class="tag">Mo–Fr</span></div>
+              <div class="check-title">Uni Lernen (6 Module à 20 Min. / 2h)<span class="tag">Mo–Fr</span></div>
               <div class="check-rule">Urlaubstage genutzt: ${vacTotal} / ${MAX_UNI_VACATION} (${vacRem} übrig). Urlaub zählt nicht als Fehltag.</div>
             </div>
             <div class="yn-group three">
@@ -1517,6 +1689,24 @@
           desc: 'Jeden Tag mindestens 20 Minuten etwas für den HERRN tun.',
           value: data.lord,
           onChange: (v) => { getDayData(key).lord = v; saveAndRefresh(); }
+        });
+
+        // 7. 15 Min. Klavier spielen
+        addYNRow({
+          title: '15 Min. Klavier spielen',
+          tag: 'Täglich',
+          desc: 'Jeden Tag mindestens 15 Minuten Klavier spielen.',
+          value: data.piano,
+          onChange: (v) => { getDayData(key).piano = v; saveAndRefresh(); }
+        });
+
+        // 8. 15 Min. Klarinette spielen
+        addYNRow({
+          title: '15 Min. Klarinette spielen',
+          tag: 'Täglich',
+          desc: 'Jeden Tag mindestens 15 Minuten Klarinette spielen.',
+          value: data.clarinet,
+          onChange: (v) => { getDayData(key).clarinet = v; saveAndRefresh(); }
         });
 
         // 7. Custom Categories
@@ -1585,6 +1775,8 @@
           { name: 'Uni Lernen (6 Module)', rule: 'Mo–Fr (ohne Urlaub)', d1: st.uni.done, n1: st.uni.den, d2: st.uni.yearDone, n2: st.uni.yearDen },
           { name: 'Handy 100% um 06:00', rule: 'Täglich', d1: st.phone.done, n1: st.phone.den, d2: st.phone.yearDone, n2: st.totalDays },
           { name: 'Mind. 20 Min. für den HERRN', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
+          { name: '15 Min. Klavier spielen', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
+          { name: '15 Min. Klarinette spielen', rule: 'Täglich', d1: st.clarinet.done, n1: st.clarinet.den, d2: st.clarinet.yearDone, n2: st.totalDays },
           ...st.customStats.map(c => ({
             name: c.name, rule: c.ruleLabel, d1: c.doneSoFar, n1: c.denSoFar, d2: c.doneYear, n2: c.denYear
           }))
@@ -1736,7 +1928,52 @@
 
       document.querySelectorAll('.tab-btn').forEach(b => { b.onclick = () => switchView(b.dataset.view); });
       document.getElementById('btnConnectFile').onclick = () => connectJsonFile();
-      document.getElementById('btnForceSave').onclick = () => writeToConnectedFile();
+      document.getElementById('btnForceSave').onclick = () => {
+        if (fileHandle) writeToConnectedFile();
+        if (ghConfig.gistId && ghConfig.token) pushToGist();
+      };
+      document.getElementById('btnCloudPull').onclick = () => pullFromGist(false);
+
+      // GitHub Sync Modal
+      const ghModal = document.getElementById('ghModal');
+      document.getElementById('btnGitHubSync').onclick = () => {
+        document.getElementById('ghGistId').value = ghConfig.gistId;
+        document.getElementById('ghToken').value = ghConfig.token;
+        document.getElementById('ghFilename').value = ghConfig.filename || 'daten.json';
+        document.getElementById('ghModalMsg').textContent = '';
+        ghModal.classList.add('open');
+      };
+      document.getElementById('btnGhClose').onclick = () => ghModal.classList.remove('open');
+      ghModal.onclick = (e) => { if (e.target === ghModal) ghModal.classList.remove('open'); };
+
+      document.getElementById('btnGhSave').onclick = async () => {
+        const gistId = extractGistId(document.getElementById('ghGistId').value);
+        const token = document.getElementById('ghToken').value.trim();
+        const filename = document.getElementById('ghFilename').value.trim() || 'daten.json';
+        const msgEl = document.getElementById('ghModalMsg');
+        if (!gistId || !token) {
+          msgEl.textContent = 'Bitte Gist-ID und GitHub Token eingeben.';
+          return;
+        }
+        msgEl.textContent = 'Verbindung wird geprüft...';
+        ghConfig = { gistId, token, filename };
+        saveGhConfig();
+        const ok = await pullFromGist(true);
+        if (ok) {
+          ghModal.classList.remove('open');
+        } else {
+          msgEl.textContent = 'Verbindung fehlgeschlagen. Bitte Gist-ID und Token (Scope: gist) prüfen.';
+        }
+      };
+
+      document.getElementById('btnGhDisconnect').onclick = () => {
+        ghConfig = { gistId: '', token: '', filename: 'daten.json' };
+        localStorage.removeItem(GH_CONFIG_KEY);
+        ghModal.classList.remove('open');
+        updateSyncUI(Boolean(fileHandle), fileHandle
+          ? `Verbunden mit lokaler Datei <strong>${fileHandle.name}</strong>.`
+          : `GitHub Sync getrennt (nur lokal im Browser).`);
+      };
 
       document.querySelectorAll('.year-btn').forEach(btn => {
         btn.onclick = () => {
@@ -1830,7 +2067,11 @@
       };
 
       renderAll();
-      checkRememberedHandle();
+      if (ghConfig.gistId && ghConfig.token) {
+        pullFromGist(true);
+      } else {
+        checkRememberedHandle();
+      }
     })();
   </script>
 </body>
