@@ -2,10 +2,15 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tracker" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <title>Jahres-Tracker (2026–2028)</title>
   <style>
     :root {
@@ -301,10 +306,10 @@
 
     .check-row {
       display: grid;
-      grid-template-columns: 1fr 240px;
+      grid-template-columns: 1fr auto;
       align-items: center;
-      gap: 16px;
-      padding: 14px 16px;
+      gap: 12px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--bg);
     }
@@ -318,52 +323,47 @@
       color: var(--dim);
     }
 
+    .check-info {
+      min-width: 0;
+    }
+
     .check-title {
       font-size: 14px;
       font-weight: 700;
+      line-height: 1.25;
     }
 
-    .check-rule {
-      font-size: 12px;
+    .check-sub {
+      font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
-    }
-
-    .tag {
-      display: inline-block;
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 2px 6px;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      margin-left: 8px;
-      vertical-align: middle;
     }
 
     /* Symmetrical Action Button Groups */
     .yn-group {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      width: 100%;
+      gap: 5px;
+      width: 184px;
+      flex-shrink: 0;
     }
 
     .yn-group.three {
       grid-template-columns: 1fr 1fr 1fr;
+      width: 240px;
     }
 
     .btn-choice {
-      padding: 10px 8px;
+      padding: 10px 6px;
       text-align: center;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
+      -webkit-tap-highlight-color: transparent;
     }
 
     .btn-choice:hover:not(:disabled) {
@@ -446,11 +446,16 @@
       margin-bottom: 16px;
     }
 
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
     .stats-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
     }
 
     .stats-table th, .stats-table td {
@@ -660,18 +665,33 @@
     }
 
     @media (max-width: 780px) {
-      .summary-grid { grid-template-columns: repeat(2, 1fr); }
-      .check-row { grid-template-columns: 1fr; }
-      .sleep-grid { grid-template-columns: repeat(3, 1fr); }
+      .container { padding: 14px 12px 48px; }
+      header { padding-bottom: 12px; margin-bottom: 12px; gap: 10px; }
+      .brand h1 { font-size: 16px; }
+      .brand p { display: none; }
+      .sync-bar { padding: 8px 10px; margin-bottom: 12px; gap: 8px; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
+      .summary-cell { padding: 10px 12px; }
+      .summary-cell .value { font-size: 18px; }
+      .tabs { margin-bottom: 12px; }
+      .tab-btn { padding: 9px 6px; font-size: 11px; }
+      .day-nav { grid-template-columns: 1fr; padding: 10px 12px; gap: 8px; }
+      .day-nav-controls { flex-wrap: wrap; }
+      .day-nav-info { text-align: left; }
+      .day-title { font-size: 14px; }
+      .check-row { padding: 11px 12px; gap: 10px; }
+      .check-title { font-size: 13px; }
+      .yn-group { width: 124px; gap: 4px; }
+      .yn-group.three { width: 166px; gap: 4px; }
+      .btn-choice { padding: 10px 4px; font-size: 11px; letter-spacing: 0.02em; }
+      .sleep-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+      .sleep-btn { padding: 8px 4px; }
       .detail-grid { grid-template-columns: 1fr; }
       .calendar-grid { grid-template-columns: repeat(2, 1fr); }
-      .day-nav { grid-template-columns: 1fr; }
-      .day-nav-info { text-align: left; }
     }
 
     @media (max-width: 520px) {
       .calendar-grid { grid-template-columns: 1fr; }
-      .sleep-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -760,20 +780,22 @@
         </div>
       </div>
 
-      <table class="stats-table">
-        <thead>
-          <tr>
-            <th>Kategorie</th>
-            <th>Regel</th>
-            <th class="num">Bisher</th>
-            <th class="num">Quote bisher</th>
-            <th class="bar-cell">Fortschritt</th>
-            <th class="num" id="thYearCol">Jahr 2027</th>
-            <th class="num">Quote Jahr</th>
-          </tr>
-        </thead>
-        <tbody id="statsBody"></tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Kategorie</th>
+              <th>Regel</th>
+              <th class="num">Bisher</th>
+              <th class="num">Quote bisher</th>
+              <th class="bar-cell">Fortschritt</th>
+              <th class="num" id="thYearCol">Jahr 2027</th>
+              <th class="num">Quote Jahr</th>
+            </tr>
+          </thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
 
       <div class="detail-grid" id="detailGrid"></div>
     </section>
@@ -1274,6 +1296,33 @@
 
       function getStichtag() { return stichtagManual || getAutoStichtag(); }
       function getDayData(k) { if (!state.days[k]) state.days[k] = {}; return state.days[k]; }
+      function cleanupDay(k) {
+        const d = state.days[k];
+        if (!d) return;
+        if (d.custom && Object.keys(d.custom).length === 0) delete d.custom;
+        if (Object.keys(d).length === 0) delete state.days[k];
+      }
+      function toggleField(k, field, val) {
+        const d = getDayData(k);
+        if (d[field] === val) {
+          delete d[field];
+          cleanupDay(k);
+        } else {
+          d[field] = val;
+        }
+        saveAndRefresh();
+      }
+      function toggleCustomField(k, catId, val) {
+        const d = getDayData(k);
+        if (!d.custom) d.custom = {};
+        if (d.custom[catId] === val) {
+          delete d.custom[catId];
+          cleanupDay(k);
+        } else {
+          d.custom[catId] = val;
+        }
+        saveAndRefresh();
+      }
 
       function getUsedUniVacations(upToKey = `${activeYear}-12-31`) {
         let count = 0;
@@ -1521,13 +1570,13 @@
         const list = document.getElementById('checkList');
         list.innerHTML = '';
 
-        function addYNRow({ title, tag, desc, value, onChange, extraHtml = '' }) {
+        function addYNRow({ title, sub = '', value, onToggle, extraHtml = '' }) {
           const row = document.createElement('div');
           row.className = 'check-row';
           row.innerHTML = `
-            <div>
-              <div class="check-title">${title}<span class="tag">${tag}</span></div>
-              <div class="check-rule">${desc}</div>
+            <div class="check-info">
+              <div class="check-title">${title}</div>
+              ${sub ? `<div class="check-sub">${sub}</div>` : ''}
               ${extraHtml}
             </div>
             <div class="yn-group">
@@ -1535,19 +1584,17 @@
               <button class="btn-choice ${value === false ? 'active-no' : ''}" data-v="no">Nein</button>
             </div>
           `;
-          row.querySelector('[data-v="yes"]').onclick = () => onChange(true);
-          row.querySelector('[data-v="no"]').onclick = () => onChange(false);
+          row.querySelector('[data-v="yes"]').onclick = () => onToggle(true);
+          row.querySelector('[data-v="no"]').onclick = () => onToggle(false);
           list.appendChild(row);
           return row;
         }
 
         // 1. Aufstehen
         addYNRow({
-          title: 'Aufstehen um 06:00 Uhr',
-          tag: 'Täglich',
-          desc: 'Jeden Tag ohne Ausnahme um genau 06:00 Uhr aufstehen.',
+          title: '06:00 Aufstehen',
           value: data.wake,
-          onChange: (v) => { getDayData(key).wake = v; saveAndRefresh(); }
+          onToggle: (v) => toggleField(key, 'wake', v)
         });
 
         // 2. Schlaf (1.5h Rhythmus & 6h Schnitt)
@@ -1556,41 +1603,40 @@
         const hasSleep = typeof data.sleepHours === 'number';
         const isOk = data.sleepRhythmOk === true;
         const bal = computeStats(getStichtag()).sleep.balance;
-        const balText = bal < -0.1
-          ? `Schlaf-Konto: ${fmtNum(bal, 1)} h (früher ins Bett gehen zum Ausgleich)`
-          : bal > 0.1
-            ? `Schlaf-Konto: +${fmtNum(bal, 1)} h`
-            : `Schlaf-Konto: 0,0 h (genau im 6,0h-Schnitt)`;
+        const balSign = bal > 0 ? '+' : '';
+        const balText = `Konto: ${balSign}${fmtNum(bal, 1)} h`;
 
         const cycles = [
-          { c: 2, h: 3.0, bed: '03:00', diff: '-3,0h' },
-          { c: 3, h: 4.5, bed: '01:30', diff: '-1,5h' },
-          { c: 4, h: 6.0, bed: '00:00', diff: 'Soll' },
-          { c: 5, h: 7.5, bed: '22:30', diff: '+1,5h' },
-          { c: 6, h: 9.0, bed: '21:00', diff: '+3,0h' }
+          { c: 2, h: 3.0, bed: '03:00' },
+          { c: 3, h: 4.5, bed: '01:30' },
+          { c: 4, h: 6.0, bed: '00:00' },
+          { c: 5, h: 7.5, bed: '22:30' },
+          { c: 6, h: 9.0, bed: '21:00' }
         ];
 
         sleepRow.innerHTML = `
           <div>
-            <div class="check-title">Schlaf: 1,5h-Rhythmus &amp; 6,0h-Schnitt<span class="tag">Täglich</span></div>
-            <div class="check-rule">${balText}</div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+              <div class="check-title">Schlaf (1,5h-Rhythmus)</div>
+              <div class="check-sub" style="margin:0;">${balText}</div>
+            </div>
             <div class="sleep-grid">
               ${cycles.map(it => {
                 const active = isOk && data.sleepHours === it.h;
                 return `
                   <button class="sleep-btn ${active ? 'active-yes' : ''}" data-h="${it.h}">
-                    <strong>${it.c} Zyklen (${fmtNum(it.h, 1)}h)</strong>
-                    <small>Bett ${it.bed} &middot; ${it.diff}</small>
+                    <strong>${fmtNum(it.h, 1)}h</strong>
+                    <small>${it.c}Z &middot; ${it.bed}</small>
                   </button>
                 `;
               }).join('')}
               <button class="sleep-btn ${hasSleep && !isOk ? 'active-no' : ''}" id="btnSleepBad">
-                <strong>Nicht 1,5h</strong>
-                <small>Rhythmus verfehlt</small>
+                <strong>&ne; 1,5h</strong>
+                <small>Verfehlt</small>
               </button>
             </div>
             <div class="extra-row" style="display:${hasSleep && !isOk ? 'flex' : 'none'}">
-              <label for="customSleep">Tatsächliche Stunden (für 6,0h-Schnitt):</label>
+              <label for="customSleep">Stunden:</label>
               <input type="number" id="customSleep" step="0.25" min="0" max="24" style="width:84px" value="${hasSleep && !isOk ? data.sleepHours : 5.5}" />
               <span>h</span>
             </div>
@@ -1598,17 +1644,30 @@
         `;
         sleepRow.querySelectorAll('[data-h]').forEach(btn => {
           btn.onclick = () => {
+            const h = parseFloat(btn.dataset.h);
             const d = getDayData(key);
-            d.sleepHours = parseFloat(btn.dataset.h);
-            d.sleepRhythmOk = true;
+            if (d.sleepRhythmOk === true && d.sleepHours === h) {
+              delete d.sleepHours;
+              delete d.sleepRhythmOk;
+              cleanupDay(key);
+            } else {
+              d.sleepHours = h;
+              d.sleepRhythmOk = true;
+            }
             saveAndRefresh();
           };
         });
         sleepRow.querySelector('#btnSleepBad').onclick = () => {
           const d = getDayData(key);
-          const v = parseFloat(sleepRow.querySelector('#customSleep').value);
-          d.sleepHours = isNaN(v) ? 5.5 : v;
-          d.sleepRhythmOk = false;
+          if (typeof d.sleepHours === 'number' && d.sleepRhythmOk === false) {
+            delete d.sleepHours;
+            delete d.sleepRhythmOk;
+            cleanupDay(key);
+          } else {
+            const v = parseFloat(sleepRow.querySelector('#customSleep').value);
+            d.sleepHours = isNaN(v) ? 5.5 : v;
+            d.sleepRhythmOk = false;
+          }
           saveAndRefresh();
         };
         sleepRow.querySelector('#customSleep').onchange = (e) => {
@@ -1624,15 +1683,17 @@
 
         // 3. Sport (15 Min im 3er-Wechsel)
         const sportRow = addYNRow({
-          title: `15 Min. Sport: ${sport.name}`,
-          tag: 'Täglich · Wechsel',
-          desc: 'Täglich 15 Min. im Wechsel (Joggen / Klimmzüge / Liegestütze) — so viel wie möglich.',
+          title: `Sport: ${sport.name}`,
+          sub: '15 Min.',
           value: data.sport,
-          extraHtml: `<div class="extra-row"><input type="text" id="sportNote" placeholder="Notiz optional (z. B. 2,5 km / 45 Wdh.)" style="width:240px" value="${(data.sportNote || '').replace(/"/g, '&quot;')}" /></div>`,
-          onChange: (v) => { getDayData(key).sport = v; saveAndRefresh(); }
+          extraHtml: `<div style="margin-top:6px;"><input type="text" id="sportNote" placeholder="Notiz (optional)" style="width:100%; max-width:190px; padding:4px 7px; font-size:11px;" value="${(data.sportNote || '').replace(/"/g, '&quot;')}" /></div>`,
+          onToggle: (v) => toggleField(key, 'sport', v)
         });
         sportRow.querySelector('#sportNote').onchange = (e) => {
-          getDayData(key).sportNote = e.target.value.trim();
+          const val = e.target.value.trim();
+          const d = getDayData(key);
+          if (val) d.sportNote = val;
+          else { delete d.sportNote; cleanupDay(key); }
           saveState();
         };
 
@@ -1643,112 +1704,91 @@
         if (!weekday) {
           uniRow.className = 'check-row row-off';
           uniRow.innerHTML = `
-            <div>
-              <div class="check-title">Uni Lernen (6 Module à 20 Min. / 2h)<span class="tag">Mo–Fr</span></div>
-              <div class="check-rule">Wochenende &mdash; kein Lerntag.</div>
+            <div class="check-info">
+              <div class="check-title">Uni (6&times;20 Min.)</div>
+              <div class="check-sub">Wochenende</div>
             </div>
-            <div style="text-align:right; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
           `;
         } else {
           const v = data.uni;
           uniRow.className = 'check-row';
           uniRow.innerHTML = `
-            <div>
-              <div class="check-title">Uni Lernen (6 Module à 20 Min. / 2h)<span class="tag">Mo–Fr</span></div>
-              <div class="check-rule">Urlaubstage genutzt: ${vacTotal} / ${MAX_UNI_VACATION} (${vacRem} übrig). Urlaub zählt nicht als Fehltag.</div>
+            <div class="check-info">
+              <div class="check-title">Uni (6&times;20 Min.)</div>
+              <div class="check-sub">Urlaub: ${vacTotal}/${MAX_UNI_VACATION}</div>
             </div>
             <div class="yn-group three">
               <button class="btn-choice ${v === true ? 'active-yes' : ''}" data-u="yes">Ja</button>
               <button class="btn-choice ${v === false ? 'active-no' : ''}" data-u="no">Nein</button>
-              <button class="btn-choice ${v === 'vacation' ? 'active-vac' : ''}" data-u="vac" ${v !== 'vacation' && vacRem <= 0 ? 'disabled' : ''}>Urlaub</button>
+              <button class="btn-choice ${v === 'vacation' ? 'active-vac' : ''}" data-u="vac" ${v !== 'vacation' && vacRem <= 0 ? 'disabled' : ''}>Url.</button>
             </div>
           `;
-          uniRow.querySelector('[data-u="yes"]').onclick = () => { getDayData(key).uni = true; saveAndRefresh(); };
-          uniRow.querySelector('[data-u="no"]').onclick = () => { getDayData(key).uni = false; saveAndRefresh(); };
+          uniRow.querySelector('[data-u="yes"]').onclick = () => toggleField(key, 'uni', true);
+          uniRow.querySelector('[data-u="no"]').onclick = () => toggleField(key, 'uni', false);
           uniRow.querySelector('[data-u="vac"]').onclick = () => {
             if (v !== 'vacation' && vacRem <= 0) return;
-            getDayData(key).uni = 'vacation';
-            saveAndRefresh();
+            toggleField(key, 'uni', 'vacation');
           };
         }
         list.appendChild(uniRow);
 
         // 5. Handy 100% um 6:00
         addYNRow({
-          title: 'Handy um 06:00 Uhr auf 100%',
-          tag: 'Täglich',
-          desc: 'Akku steht um genau 06:00 Uhr bei 100%.',
+          title: 'Handy 100% (06:00)',
           value: data.phone,
-          onChange: (v) => { getDayData(key).phone = v; saveAndRefresh(); }
+          onToggle: (v) => toggleField(key, 'phone', v)
         });
 
         // 6. Zeit für den HERRN
         addYNRow({
-          title: 'Mind. 20 Min. für den HERRN',
-          tag: 'Täglich',
-          desc: 'Jeden Tag mindestens 20 Minuten etwas für den HERRN tun.',
+          title: '20 Min. HERR',
           value: data.lord,
-          onChange: (v) => { getDayData(key).lord = v; saveAndRefresh(); }
+          onToggle: (v) => toggleField(key, 'lord', v)
         });
 
         // 7. 15 Min. Klavier spielen
         addYNRow({
-          title: '15 Min. Klavier spielen',
-          tag: 'Täglich',
-          desc: 'Jeden Tag mindestens 15 Minuten Klavier spielen.',
+          title: '15 Min. Klavier',
           value: data.piano,
-          onChange: (v) => { getDayData(key).piano = v; saveAndRefresh(); }
+          onToggle: (v) => toggleField(key, 'piano', v)
         });
 
         // 8. 15 Min. Klarinette spielen
         addYNRow({
-          title: '15 Min. Klarinette spielen',
-          tag: 'Täglich',
-          desc: 'Jeden Tag mindestens 15 Minuten Klarinette spielen.',
+          title: '15 Min. Klarinette',
           value: data.clarinet,
-          onChange: (v) => { getDayData(key).clarinet = v; saveAndRefresh(); }
+          onToggle: (v) => toggleField(key, 'clarinet', v)
         });
 
-        // 7. Custom Categories
+        // 9. Custom Categories
         const monthPrefix = key.slice(0, 8);
         for (const cat of state.customCategories) {
           if (cat.cadence === 'weekday' && !weekday) {
             const r = document.createElement('div');
             r.className = 'check-row row-off';
             r.innerHTML = `
-              <div>
-                <div class="check-title">${cat.name}<span class="tag">Mo–Fr</span></div>
-                <div class="check-rule">${cat.desc || 'Wochenende — frei.'}</div>
+              <div class="check-info">
+                <div class="check-title">${cat.name}</div>
+                <div class="check-sub">Mo–Fr</div>
               </div>
-              <div style="text-align:right; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
+              <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
             `;
             list.appendChild(r);
           } else if (cat.cadence === 'monthly') {
             const doneMonth = getYearDays().some(k => k.startsWith(monthPrefix) && state.days[k]?.custom?.[cat.id] === true);
             addYNRow({
               title: cat.name,
-              tag: '1x / Monat',
-              desc: `${cat.desc ? cat.desc + ' · ' : ''}${doneMonth ? `Im ${MONTH_NAMES[dObj.getMonth()]} bereits erledigt.` : `Im ${MONTH_NAMES[dObj.getMonth()]} noch offen.`}`,
+              sub: doneMonth ? `${MONTH_NAMES[dObj.getMonth()]} erledigt` : `1x / Monat`,
               value: data.custom?.[cat.id],
-              onChange: (v) => {
-                const d = getDayData(key);
-                if (!d.custom) d.custom = {};
-                d.custom[cat.id] = v;
-                saveAndRefresh();
-              }
+              onToggle: (v) => toggleCustomField(key, cat.id, v)
             });
           } else {
             addYNRow({
               title: cat.name,
-              tag: cat.cadence === 'weekday' ? 'Mo–Fr' : 'Täglich',
-              desc: cat.desc || (cat.cadence === 'weekday' ? 'Werktage Mo–Fr' : 'Jeden Tag im Jahr'),
+              sub: cat.cadence === 'weekday' ? 'Mo–Fr' : '',
               value: data.custom?.[cat.id],
-              onChange: (v) => {
-                const d = getDayData(key);
-                if (!d.custom) d.custom = {};
-                d.custom[cat.id] = v;
-                saveAndRefresh();
-              }
+              onToggle: (v) => toggleCustomField(key, cat.id, v)
             });
           }
         }
@@ -2065,6 +2105,16 @@
         reader.readAsText(file);
         importInput.value = '';
       };
+
+      // Hide desktop-only local file button on mobile browsers (e.g. Android Chrome)
+      if (!('showOpenFilePicker' in window)) {
+        document.getElementById('btnConnectFile').style.display = 'none';
+      }
+
+      // Register Service Worker for standalone PWA install on Android / Pixel 7a
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
 
       renderAll();
       if (ghConfig.gistId && ghConfig.token) {
