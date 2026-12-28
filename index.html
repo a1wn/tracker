@@ -372,20 +372,21 @@
 
     .check-row {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr 240px;
       align-items: center;
       gap: 12px;
-      padding: 12px 14px;
+      min-height: 58px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--bg);
     }
 
-    .check-row.full-row {
-      grid-template-columns: 1fr;
+    .check-row.is-done {
+      background: #f0f0f0;
     }
 
     .check-row.row-off {
-      background: var(--surface);
+      background: #f7f7f7;
       color: var(--dim);
     }
 
@@ -405,31 +406,54 @@
       margin-top: 2px;
     }
 
-    /* Symmetrical Action Button Groups */
+    /* Symmetrical Action Button Groups (all identical width) */
     .yn-group {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      width: 184px;
+      gap: 4px;
+      width: 240px;
       flex-shrink: 0;
     }
 
     .yn-group.three {
       grid-template-columns: 1fr 1fr 1fr;
-      width: 240px;
+    }
+
+    .yn-group.five {
+      grid-template-columns: repeat(5, 1fr);
     }
 
     .btn-choice {
-      padding: 10px 6px;
+      height: 36px;
+      padding: 0 4px;
+      display: grid;
+      place-items: center;
       text-align: center;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
       -webkit-tap-highlight-color: transparent;
+    }
+
+    .yn-group.five .btn-choice {
+      font-size: 11px;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .sleep-custom-inline {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
     }
 
     .btn-choice:hover:not(:disabled) {
@@ -744,13 +768,13 @@
       .day-banner-top { padding: 14px 12px 10px; }
       .day-title { font-size: 17px; }
       .day-banner-controls { padding: 8px; gap: 5px; }
-      .check-row { padding: 11px 12px; gap: 10px; }
+      .check-row { grid-template-columns: 1fr 180px; min-height: 54px; padding: 9px 10px; gap: 8px; }
       .check-title { font-size: 13px; }
-      .yn-group { width: 124px; gap: 4px; }
-      .yn-group.three { width: 166px; gap: 4px; }
-      .btn-choice { padding: 10px 4px; font-size: 11px; letter-spacing: 0.02em; }
-      .sleep-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
-      .sleep-btn { padding: 8px 4px; }
+      .yn-group { width: 180px; gap: 3px; }
+      .yn-group.three { width: 180px; gap: 3px; }
+      .yn-group.five { width: 180px; gap: 3px; }
+      .btn-choice { height: 34px; padding: 0 2px; font-size: 11px; letter-spacing: 0.02em; }
+      .yn-group.five .btn-choice { font-size: 10px; }
       .detail-grid { grid-template-columns: 1fr; }
       .calendar-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -1639,14 +1663,14 @@
         const list = document.getElementById('checkList');
         list.innerHTML = '';
 
-        function addYNRow({ title, sub = '', value, onToggle, extraHtml = '' }) {
+        function addYNRow({ title, sub = '', value, onToggle }) {
           const row = document.createElement('div');
-          row.className = 'check-row';
+          const done = value === true || value === false;
+          row.className = `check-row${done ? ' is-done' : ''}`;
           row.innerHTML = `
             <div class="check-info">
               <div class="check-title">${title}</div>
               ${sub ? `<div class="check-sub">${sub}</div>` : ''}
-              ${extraHtml}
             </div>
             <div class="yn-group">
               <button class="btn-choice ${value === true ? 'active-yes' : ''}" data-v="yes">Ja</button>
@@ -1666,50 +1690,40 @@
           onToggle: (v) => toggleField(key, 'wake', v)
         });
 
-        // 2. Schlaf (1.5h Rhythmus & 6h Schnitt)
+        // 2. Schlaf (uniform row height & right-aligned controls)
         const sleepRow = document.createElement('div');
-        sleepRow.className = 'check-row full-row';
         const hasSleep = typeof data.sleepHours === 'number';
         const isOk = data.sleepRhythmOk === true;
+        sleepRow.className = `check-row${hasSleep ? ' is-done' : ''}`;
         const bal = computeStats(getStichtag()).sleep.balance;
         const balSign = bal > 0 ? '+' : '';
         const balText = `Konto: ${balSign}${fmtNum(bal, 1)} h`;
 
         const cycles = [
-          { c: 2, h: 3.0, bed: '03:00' },
-          { c: 3, h: 4.5, bed: '01:30' },
-          { c: 4, h: 6.0, bed: '00:00' },
-          { c: 5, h: 7.5, bed: '22:30' },
-          { c: 6, h: 9.0, bed: '21:00' }
+          { h: 4.5, label: '4,5' },
+          { h: 6.0, label: '6,0' },
+          { h: 7.5, label: '7,5' },
+          { h: 9.0, label: '9,0' }
         ];
 
         sleepRow.innerHTML = `
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
-              <div class="check-title">Schlaf (1,5h-Rhythmus)</div>
-              <div class="check-sub" style="margin:0;">${balText}</div>
-            </div>
-            <div class="sleep-grid">
-              ${cycles.map(it => {
-                const active = isOk && data.sleepHours === it.h;
-                return `
-                  <button class="sleep-btn ${active ? 'active-yes' : ''}" data-h="${it.h}">
-                    <strong>${fmtNum(it.h, 1)}h</strong>
-                    <small>${it.c}Z &middot; ${it.bed}</small>
-                  </button>
-                `;
-              }).join('')}
-              <button class="sleep-btn ${hasSleep && !isOk ? 'active-no' : ''}" id="btnSleepBad">
-                <strong>&ne; 1,5h</strong>
-                <small>Verfehlt</small>
-              </button>
-            </div>
-            <div class="extra-row" style="display:${hasSleep && !isOk ? 'flex' : 'none'}">
-              <label for="customSleep">Stunden:</label>
-              <input type="number" id="customSleep" step="0.25" min="0" max="24" style="width:84px" value="${hasSleep && !isOk ? data.sleepHours : 5.5}" />
-              <span>h</span>
-            </div>
+          <div class="check-info">
+            <div class="check-title">Schlaf</div>
+            <div class="check-sub">${balText}</div>
           </div>
+          <div class="yn-group five">
+            ${cycles.map(it => {
+              const active = isOk && data.sleepHours === it.h;
+              return `<button class="btn-choice ${active ? 'active-yes' : ''}" data-h="${it.h}" title="${it.label} Stunden">${it.label}</button>`;
+            }).join('')}
+            <button class="btn-choice ${hasSleep && !isOk ? 'active-no' : ''}" id="btnSleepBad" title="Nicht durch 1,5h teilbar">&ne;</button>
+          </div>
+          ${hasSleep && !isOk ? `
+            <div class="sleep-custom-inline">
+              <label for="customSleep">Stunden:</label>
+              <input type="number" id="customSleep" step="0.25" min="0" max="24" style="width:76px; padding:4px 6px;" value="${data.sleepHours}" />
+            </div>
+          ` : ''}
         `;
         sleepRow.querySelectorAll('[data-h]').forEach(btn => {
           btn.onclick = () => {
@@ -1733,38 +1747,32 @@
             delete d.sleepRhythmOk;
             cleanupDay(key);
           } else {
-            const v = parseFloat(sleepRow.querySelector('#customSleep').value);
-            d.sleepHours = isNaN(v) ? 5.5 : v;
+            d.sleepHours = 5.5;
             d.sleepRhythmOk = false;
           }
           saveAndRefresh();
         };
-        sleepRow.querySelector('#customSleep').onchange = (e) => {
-          const v = parseFloat(e.target.value);
-          if (!isNaN(v) && v >= 0 && v <= 24) {
-            const d = getDayData(key);
-            d.sleepHours = v;
-            d.sleepRhythmOk = false;
-            saveAndRefresh();
-          }
-        };
+        const customSleepInput = sleepRow.querySelector('#customSleep');
+        if (customSleepInput) {
+          customSleepInput.onchange = (e) => {
+            const v = parseFloat(e.target.value);
+            if (!isNaN(v) && v >= 0 && v <= 24) {
+              const d = getDayData(key);
+              d.sleepHours = v;
+              d.sleepRhythmOk = false;
+              saveAndRefresh();
+            }
+          };
+        }
         list.appendChild(sleepRow);
 
         // 3. Sport (15 Min im 3er-Wechsel)
-        const sportRow = addYNRow({
+        addYNRow({
           title: `Sport: ${sport.name}`,
           sub: '15 Min.',
           value: data.sport,
-          extraHtml: `<div style="margin-top:6px;"><input type="text" id="sportNote" placeholder="Notiz (optional)" style="width:100%; max-width:190px; padding:4px 7px; font-size:11px;" value="${(data.sportNote || '').replace(/"/g, '&quot;')}" /></div>`,
           onToggle: (v) => toggleField(key, 'sport', v)
         });
-        sportRow.querySelector('#sportNote').onchange = (e) => {
-          const val = e.target.value.trim();
-          const d = getDayData(key);
-          if (val) d.sportNote = val;
-          else { delete d.sportNote; cleanupDay(key); }
-          saveState();
-        };
 
         // 4. Uni Lernen (Mo-Fr, max 30 Urlaubstage)
         const uniRow = document.createElement('div');
@@ -1777,11 +1785,12 @@
               <div class="check-title">Uni (6&times;20 Min.)</div>
               <div class="check-sub">Wochenende</div>
             </div>
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
+            <div style="text-align:right; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
           `;
         } else {
           const v = data.uni;
-          uniRow.className = 'check-row';
+          const uniDone = v === true || v === false || v === 'vacation';
+          uniRow.className = `check-row${uniDone ? ' is-done' : ''}`;
           uniRow.innerHTML = `
             <div class="check-info">
               <div class="check-title">Uni (6&times;20 Min.)</div>
