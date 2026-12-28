@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jahres-Tracker (2026–2028)</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --border: #d4d4d4;
+      --border-strong: #111111;
+      --text: #111111;
+      --muted: #525252;
+      --dim: #8a8a8a;
+      --black: #111111;
+      --gray-dark: #4a4a4a;
+      --gray-mid: #a3a3a3;
+      --gray-light: #e5e5e5;
+      --gray-faint: #f5f5f5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border-strong);
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Buttons & Inputs */
+    button, input, select {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0;
+      padding: 7px 12px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--gray-faint);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.solid {
+      background: var(--black);
+      color: #ffffff;
+      border-color: var(--black);
+    }
+
+    button.solid:hover:not(:disabled) {
+      background: #2b2b2b;
+      border-color: #2b2b2b;
+    }
+
+    .year-switch {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border-strong);
+    }
+
+    .year-btn {
+      border: none;
+      border-right: 1px solid var(--border-strong);
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .year-btn:last-child { border-right: none; }
+    .year-btn.active { background: var(--black); color: #ffffff; }
+
+    /* File Sync Bar */
+    .sync-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border: 1px solid var(--black);
+      display: inline-block;
+      background: #ffffff;
+    }
+
+    .sync-dot.connected {
+      background: var(--black);
+    }
+
+    /* Symmetrical 4-column Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .summary-cell {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      background: var(--bg);
+    }
+
+    .summary-cell .label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .summary-cell .value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .summary-cell .sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Symmetrical Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border-strong);
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      border: none;
+      border-right: 1px solid var(--border-strong);
+      padding: 10px 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+
+    .tab-btn:hover {
+      background: var(--gray-faint);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--black);
+      color: #ffffff;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Day Navigator */
+    .day-nav {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 12px;
+    }
+
+    .day-nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .day-nav-info {
+      text-align: right;
+    }
+
+    .day-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .day-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-bottom: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .bar-track {
+      height: 6px;
+      background: var(--gray-light);
+      width: 100%;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--black);
+    }
+
+    /* Daily Check Table / List */
+    .check-table {
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .check-row {
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .check-row.full-row {
+      grid-template-columns: 1fr;
+    }
+
+    .check-row.row-off {
+      background: var(--surface);
+      color: var(--dim);
+    }
+
+    .check-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .check-rule {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    /* Symmetrical Action Button Groups */
+    .yn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .yn-group.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .btn-choice {
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .btn-choice:hover:not(:disabled) {
+      border-color: var(--black);
+    }
+
+    .btn-choice.active-yes {
+      background: var(--black);
+      border-color: var(--black);
+      color: #ffffff;
+    }
+
+    .btn-choice.active-no {
+      background: var(--gray-dark);
+      border-color: var(--gray-dark);
+      color: #ffffff;
+    }
+
+    .btn-choice.active-vac {
+      background: var(--gray-light);
+      border-color: var(--black);
+      color: var(--black);
+    }
+
+    /* Symmetrical 6-Column Sleep Grid */
+    .sleep-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .sleep-btn {
+      padding: 9px 6px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .sleep-btn strong { font-size: 12px; }
+    .sleep-btn small { font-size: 10px; color: var(--muted); font-weight: 400; }
+
+    .sleep-btn.active-yes {
+      background: var(--black);
+      border-color: var(--black);
+      color: #ffffff;
+    }
+    .sleep-btn.active-yes small { color: #d4d4d4; }
+
+    .sleep-btn.active-no {
+      background: var(--gray-dark);
+      border-color: var(--gray-dark);
+      color: #ffffff;
+    }
+    .sleep-btn.active-no small { color: #d4d4d4; }
+
+    .extra-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Stats Table */
+    .stichtag-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 16px;
+    }
+
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .stats-table th, .stats-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .stats-table th {
+      background: var(--surface);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .stats-table td.num, .stats-table th.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .stats-table .bar-cell {
+      width: 120px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+    }
+
+    .detail-box {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .detail-box h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 0;
+    }
+
+    .kv-row span { color: var(--muted); }
+    .kv-row strong { color: var(--text); }
+
+    /* Calendar 3x4 Symmetrical Grid */
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .legend-box {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      vertical-align: middle;
+      margin-right: 5px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+    }
+
+    .month-card {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 14px;
+      background: var(--bg);
+    }
+
+    .month-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dow-row, .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      text-align: center;
+    }
+
+    .dow-row span {
+      font-size: 10px;
+      color: var(--dim);
+      font-weight: 600;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      font-size: 11px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      border: 1px solid var(--gray-light);
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .cal-day:hover { border-color: var(--black); }
+    .cal-day.selected { outline: 2px solid var(--black); outline-offset: -2px; }
+    .cal-day.empty { border-color: transparent; cursor: default; }
+
+    .cal-day.lvl-4 { background: #111111; border-color: #111111; color: #ffffff; }
+    .cal-day.lvl-3 { background: #525252; border-color: #525252; color: #ffffff; }
+    .cal-day.lvl-2 { background: #a3a3a3; border-color: #a3a3a3; color: #111111; }
+    .cal-day.lvl-1 { background: #e5e5e5; border-color: #a3a3a3; color: #111111; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--bg);
+      border: 2px solid var(--black);
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    .modal h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .custom-list {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .custom-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    @media (max-width: 780px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .check-row { grid-template-columns: 1fr; }
+      .sleep-grid { grid-template-columns: repeat(3, 1fr); }
+      .detail-grid { grid-template-columns: 1fr; }
+      .calendar-grid { grid-template-columns: repeat(2, 1fr); }
+      .day-nav { grid-template-columns: 1fr; }
+      .day-nav-info { text-align: left; }
+    }
+
+    @media (max-width: 520px) {
+      .calendar-grid { grid-template-columns: 1fr; }
+      .sleep-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1 id="brandTitle">Jahres-Tracker 2027</h1>
+        <p id="brandSub">Tagesprotokoll &middot; 365 Tage &middot; Schwarz-Wei&szlig;</p>
+      </div>
+      <div class="header-actions">
+        <div class="year-switch" id="yearSwitch">
+          <button class="year-btn" data-year="2026">2026</button>
+          <button class="year-btn" data-year="2027">2027</button>
+          <button class="year-btn" data-year="2028">2028</button>
+        </div>
+        <button id="btnCustomCats">+ Kategorie</button>
+        <button id="btnExport">Export JSON</button>
+        <button id="btnImport">Import JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" />
+      </div>
+    </header>
+
+    <!-- File Sync Status Bar for daten.json -->
+    <div class="sync-bar">
+      <div class="sync-status">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">Speicherdatei: nicht verbunden (Zwischenspeicher aktiv) &mdash; w&auml;hle <strong>daten.json</strong> f&uuml;r direktes Speichern.</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btnForceSave" style="display:none">Jetzt speichern</button>
+        <button id="btnConnectFile" class="solid">daten.json verbinden</button>
+      </div>
+    </div>
+
+    <!-- 4-Column Symmetrical Summary -->
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <!-- 3-Column Symmetrical Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-view="daily">Tages-Check</button>
+      <button class="tab-btn" data-view="stats">Auswertung</button>
+      <button class="tab-btn" data-view="calendar" id="tabCalendar">Kalender (365)</button>
+    </div>
+
+    <!-- VIEW 1: DAILY -->
+    <section id="view-daily" class="view active">
+      <div class="day-nav">
+        <div class="day-nav-controls">
+          <button id="btnPrevDay">&larr;</button>
+          <input type="date" id="datePicker" min="2027-01-01" max="2027-12-31" />
+          <button id="btnNextDay">&rarr;</button>
+          <button id="btnToday">Aktuell</button>
+          <button id="btnResetDay">Tag zur&uuml;cksetzen</button>
+        </div>
+        <div class="day-nav-info">
+          <div class="day-title" id="dayTitle">&mdash;</div>
+          <div class="day-meta" id="dayMeta"></div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="dayProgressText">Eingabe: 0 / 0</span>
+          <span id="dayScoreText"></span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="dayProgressFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="check-table" id="checkList"></div>
+    </section>
+
+    <!-- VIEW 2: STATS -->
+    <section id="view-stats" class="view">
+      <div class="stichtag-bar">
+        <div>
+          <strong>Auswertungs-Stichtag</strong>
+          <div style="font-size:12px; color:var(--muted);" id="stichtagExplain"></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <label for="stichtagPicker" style="font-size:12px; color:var(--muted);">Bis:</label>
+          <input type="date" id="stichtagPicker" min="2027-01-01" max="2027-12-31" />
+          <button id="btnStichtagAuto">Auto</button>
+        </div>
+      </div>
+
+      <table class="stats-table">
+        <thead>
+          <tr>
+            <th>Kategorie</th>
+            <th>Regel</th>
+            <th class="num">Bisher</th>
+            <th class="num">Quote bisher</th>
+            <th class="bar-cell">Fortschritt</th>
+            <th class="num" id="thYearCol">Jahr 2027</th>
+            <th class="num">Quote Jahr</th>
+          </tr>
+        </thead>
+        <tbody id="statsBody"></tbody>
+      </table>
+
+      <div class="detail-grid" id="detailGrid"></div>
+    </section>
+
+    <!-- VIEW 3: CALENDAR -->
+    <section id="view-calendar" class="view">
+      <div class="cal-legend">
+        <span><span class="legend-box" style="background:#111111"></span>100%</span>
+        <span><span class="legend-box" style="background:#525252"></span>75&ndash;99%</span>
+        <span><span class="legend-box" style="background:#a3a3a3"></span>50&ndash;74%</span>
+        <span><span class="legend-box" style="background:#e5e5e5"></span>&lt; 50%</span>
+        <span><span class="legend-box" style="background:#ffffff"></span>Offen</span>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+  </div>
+
+  <!-- MODAL: CUSTOM CATEGORIES -->
+  <div class="modal-backdrop" id="catModal">
+    <div class="modal">
+      <h2>Eigene Kategorie</h2>
+      <div class="form-group">
+        <label for="newCatName">Name</label>
+        <input type="text" id="newCatName" placeholder="z. B. Monatsrückblick" />
+      </div>
+      <div class="form-group">
+        <label for="newCatDesc">Beschreibung (optional)</label>
+        <input type="text" id="newCatDesc" placeholder="Kurzbeschreibung" />
+      </div>
+      <div class="form-group">
+        <label for="newCatCadence">Intervall</label>
+        <select id="newCatCadence">
+          <option value="monthly">Einmal im Monat (12 / Jahr)</option>
+          <option value="daily">Jeden Tag (365 / Jahr)</option>
+          <option value="weekday">Werktage Mo–Fr (261 / Jahr)</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:12px;">
+        <button id="btnCloseModal">Schlie&szlig;en</button>
+        <button id="btnAddCat" class="solid">Hinzuf&uuml;gen</button>
+      </div>
+      <div class="custom-list" id="customCatList"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const ALLOWED_YEARS = [2026, 2027, 2028];
+      const STORAGE_KEY = 'tracker_2027_v1';
+      const MAX_UNI_VACATION = 30;
+      const SPORTS = [
+        { key: 'joggen', name: 'Joggen' },
+        { key: 'klimmzuege', name: 'Klimmzüge' },
+        { key: 'liegestuetze', name: 'Liegestütze' }
+      ];
+      const MONTH_NAMES = [
+        'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+        'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+      ];
+      const DOW_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+      // --- Year & Date Helpers ---
+      function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+      function daysInYear(y) { return isLeapYear(y) ? 366 : 365; }
+      function pad(n) { return String(n).padStart(2, '0'); }
+      function toKey(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+      function parseKey(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }
+      function getDayOfYear(k) {
+        const d = parseKey(k);
+        return Math.round((d - new Date(d.getFullYear(), 0, 1)) / 86400000) + 1;
+      }
+      function keyFromDoy(y, doy) { return toKey(new Date(y, 0, doy)); }
+      function isWeekday(k) { const w = parseKey(k).getDay(); return w >= 1 && w <= 5; }
+      function getSportForDay(doy) { return SPORTS[(doy - 1) % 3]; }
+      function fmtPct(n, d) { return (!d || d <= 0) ? '—' : (n / d * 100).toFixed(1).replace('.', ',') + '%'; }
+      function fmtNum(n, d = 2) { return n.toFixed(d).replace('.', ','); }
+
+      const YEAR_CACHE = {};
+      for (const y of ALLOWED_YEARS) {
+        const days = [];
+        const total = daysInYear(y);
+        for (let i = 1; i <= total; i++) days.push(keyFromDoy(y, i));
+        YEAR_CACHE[y] = {
+          days,
+          totalDays: total,
+          totalWeekdays: days.filter(isWeekday).length
+        };
+      }
+
+      const nowYear = new Date().getFullYear();
+      let activeYear = ALLOWED_YEARS.includes(nowYear) ? nowYear : 2027;
+      function getYearDays() { return YEAR_CACHE[activeYear].days; }
+      function getTotalDays() { return YEAR_CACHE[activeYear].totalDays; }
+      function getTotalWeekdays() { return YEAR_CACHE[activeYear].totalWeekdays; }
+
+      // --- File System Access API (Direct sync with daten-2027.json) ---
+      let fileHandle = null;
+      const IDB_NAME = 'tracker_2027_fs';
+      const IDB_STORE = 'handles';
+
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveHandleToIDB(handle) {
+        try {
+          const db = await openIDB();
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(handle, 'main_json');
+        } catch (e) { /* ignore */ }
+      }
+
+      async function loadHandleFromIDB() {
+        try {
+          const db = await openIDB();
+          return await new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get('main_json');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        } catch (e) { return null; }
+      }
+
+      // --- Sorted JSON Serialization & Normalization (2026 / 2027 / 2028) ---
+      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'custom'];
+
+      function sortDayObject(obj) {
+        const sorted = {};
+        for (const f of DAY_FIELD_ORDER) {
+          if (obj[f] !== undefined && obj[f] !== '') sorted[f] = obj[f];
+        }
+        for (const k of Object.keys(obj).sort()) {
+          if (!(k in sorted) && obj[k] !== undefined && obj[k] !== '') sorted[k] = obj[k];
+        }
+        return sorted;
+      }
+
+      function buildSortedPayload() {
+        const grouped = {};
+        for (const y of ALLOWED_YEARS) grouped[String(y)] = {};
+
+        const allKeys = Object.keys(state.days || {})
+          .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && state.days[k] && Object.keys(state.days[k]).length > 0)
+          .sort(); // Chronological across all years
+
+        for (const k of allKeys) {
+          const y = k.slice(0, 4);
+          if (!grouped[y]) grouped[y] = {};
+          grouped[y][k] = sortDayObject(state.days[k]);
+        }
+
+        const sortedYearsObj = {};
+        for (const y of Object.keys(grouped).sort()) {
+          sortedYearsObj[y] = grouped[y];
+        }
+
+        return {
+          years: ALLOWED_YEARS,
+          customCategories: state.customCategories || [],
+          days: sortedYearsObj
+        };
+      }
+
+      function normalizeLoadedDays(rawDays) {
+        const flat = {};
+        if (!rawDays || typeof rawDays !== 'object') return flat;
+        for (const [k, v] of Object.entries(rawDays)) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object') {
+            flat[k] = v;
+          } else if (/^\d{4}$/.test(k) && v && typeof v === 'object') {
+            for (const [dk, dv] of Object.entries(v)) {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(dk) && dv && typeof dv === 'object') {
+                flat[dk] = dv;
+              }
+            }
+          }
+        }
+        return flat;
+      }
+
+      function updateSyncUI(connected, msg) {
+        const dot = document.getElementById('syncDot');
+        const text = document.getElementById('syncText');
+        const btn = document.getElementById('btnConnectFile');
+        const btnSave = document.getElementById('btnForceSave');
+        dot.classList.toggle('connected', connected);
+        text.innerHTML = msg;
+        btn.textContent = connected ? 'Andere Datei wählen' : 'daten.json verbinden';
+        btn.classList.toggle('solid', !connected);
+        btnSave.style.display = connected ? 'inline-block' : 'none';
+      }
+
+      async function writeToConnectedFile() {
+        if (!fileHandle) return;
+        try {
+          const writable = await fileHandle.createWritable();
+          await writable.write(JSON.stringify(buildSortedPayload(), null, 2) + '\n');
+          await writable.close();
+          const now = new Date();
+          const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+          updateSyncUI(true, `Verbunden mit <strong>${fileHandle.name}</strong> &middot; Gespeichert um ${ts}`);
+        } catch (err) {
+          console.error(err);
+          fileHandle = null;
+          updateSyncUI(false, `Schreibzugriff unterbrochen &mdash; bitte <strong>daten.json</strong> erneut verbinden.`);
+        }
+      }
+
+      async function connectJsonFile(existingHandle = null) {
+        if (!('showOpenFilePicker' in window)) {
+          alert('Dein Browser unterstützt kein direktes Dateischreiben. Bitte nutze Chrome oder Edge, oder verwende "Export JSON" / "Import JSON".');
+          return;
+        }
+        try {
+          const handle = existingHandle || (await window.showOpenFilePicker({
+            types: [{ description: 'JSON-Datei', accept: { 'application/json': ['.json'] } }],
+            multiple: false
+          }))[0];
+
+          const perm = await handle.requestPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') {
+            updateSyncUI(false, `Berechtigung verweigert &mdash; bitte <strong>daten.json</strong> verbinden.`);
+            return;
+          }
+
+          fileHandle = handle;
+          await saveHandleToIDB(handle);
+
+          // Read existing file contents (handles 0-byte empty file cleanly)
+          const file = await handle.getFile();
+          const text = (await file.text()).trim();
+          let fileDays = {};
+          let fileCats = [];
+          if (text) {
+            try {
+              const parsed = JSON.parse(text);
+              fileDays = normalizeLoadedDays(parsed.days);
+              fileCats = Array.isArray(parsed.customCategories) ? parsed.customCategories : [];
+            } catch (parseErr) {
+              console.warn('Datei war kein gültiges JSON, wird mit Browser-Daten überschrieben:', parseErr);
+            }
+          }
+
+          const fileHasData = Object.keys(fileDays).length > 0 || fileCats.length > 0;
+          const localHasData = Object.keys(state.days).length > 0 || state.customCategories.length > 0;
+
+          if (fileHasData && localHasData) {
+            // Merge: keep browser entries + add any entries from file not in browser (browser wins on same day if just entered)
+            state.days = { ...fileDays, ...state.days };
+            const seenIds = new Set(state.customCategories.map(c => c.id));
+            for (const c of fileCats) {
+              if (!seenIds.has(c.id)) state.customCategories.push(c);
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            await writeToConnectedFile();
+          } else if (fileHasData) {
+            state.days = fileDays;
+            state.customCategories = fileCats;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateSyncUI(true, `Verbunden mit <strong>${fileHandle.name}</strong> &middot; Daten geladen &amp; Auto-Speichern aktiv.`);
+          } else {
+            // File is empty (0 bytes) or has no data -> immediately write browser data into daten.json!
+            await writeToConnectedFile();
+          }
+
+          renderAll();
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            console.error(err);
+            alert('Datei konnte nicht verbunden werden: ' + err.message);
+          }
+        }
+      }
+
+      // Check if we have a remembered handle on startup
+      async function checkRememberedHandle() {
+        const saved = await loadHandleFromIDB();
+        if (!saved || !saved.queryPermission) return;
+        try {
+          const perm = await saved.queryPermission({ mode: 'readwrite' });
+          if (perm === 'granted') {
+            await saved.getFile(); // verify file still exists
+            await connectJsonFile(saved);
+          } else {
+            updateSyncUI(false, `Letzte Datei: <strong>${saved.name}</strong> &mdash; klicke auf <strong>daten.json verbinden</strong>.`);
+          }
+        } catch (e) {
+          // Old file was deleted/moved -> stay ready for fresh daten.json selection
+          updateSyncUI(false, `Speicherdatei: nicht verbunden (Zwischenspeicher aktiv) &mdash; w&auml;hle <strong>daten.json</strong> f&uuml;r direktes Speichern.`);
+        }
+      }
+
+      // --- State ---
+      let state = loadLocalState();
+      let selectedDate = getInitialDate();
+      let stichtagManual = null;
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              years: ALLOWED_YEARS,
+              days: parsed.days || {},
+              customCategories: parsed.customCategories || []
+            };
+          }
+        } catch (e) { console.error(e); }
+        return { years: ALLOWED_YEARS, days: {}, customCategories: [] };
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        writeToConnectedFile();
+      }
+
+      function getInitialDate(y = activeYear) {
+        const now = new Date();
+        if (now.getFullYear() === y) return toKey(now);
+        if (now.getFullYear() > y) return `${y}-12-31`;
+        const prefix = `${y}-`;
+        const logged = Object.keys(state.days).filter(k => k.startsWith(prefix) && Object.keys(state.days[k] || {}).length > 0).sort();
+        return logged.length ? logged[logged.length - 1] : `${y}-01-01`;
+      }
+
+      function getAutoStichtag() {
+        const now = new Date();
+        if (now.getFullYear() === activeYear) return toKey(now);
+        if (now.getFullYear() > activeYear) return `${activeYear}-12-31`;
+        const prefix = `${activeYear}-`;
+        const logged = Object.keys(state.days).filter(k => k.startsWith(prefix) && Object.keys(state.days[k] || {}).length > 0).sort();
+        if (logged.length) {
+          const last = logged[logged.length - 1];
+          return last > selectedDate ? last : selectedDate;
+        }
+        return selectedDate;
+      }
+
+      function getStichtag() { return stichtagManual || getAutoStichtag(); }
+      function getDayData(k) { if (!state.days[k]) state.days[k] = {}; return state.days[k]; }
+
+      function getUsedUniVacations(upToKey = `${activeYear}-12-31`) {
+        let count = 0;
+        for (const k of getYearDays()) {
+          if (k > upToKey) break;
+          if (isWeekday(k) && state.days[k]?.uni === 'vacation') count++;
+        }
+        return count;
+      }
+
+      // --- Statistics Engine ---
+      function computeStats(stichtagKey) {
+        const allDays = getYearDays();
+        const totalDays = getTotalDays();
+        const totalWeekdays = getTotalWeekdays();
+        const stichtagDoy = getDayOfYear(stichtagKey);
+        const stichtagMonth = parseKey(stichtagKey).getMonth();
+        const daysSoFar = allDays.slice(0, stichtagDoy);
+        const weekdaysSoFar = daysSoFar.filter(isWeekday);
+
+        let wakeDone = 0, sleepRhythmDone = 0, sleepLoggedDays = 0, sleepTotalHours = 0;
+        let sportDone = 0, phoneDone = 0, lordDone = 0;
+        const sportSplit = {
+          joggen: { done: 0, total: 0 },
+          klimmzuege: { done: 0, total: 0 },
+          liegestuetze: { done: 0, total: 0 }
+        };
+
+        for (const k of daysSoFar) {
+          const d = state.days[k];
+          if (d?.wake === true) wakeDone++;
+          if (d && typeof d.sleepHours === 'number' && !isNaN(d.sleepHours)) {
+            sleepLoggedDays++;
+            sleepTotalHours += d.sleepHours;
+            if (d.sleepRhythmOk === true) sleepRhythmDone++;
+          }
+          const sp = getSportForDay(getDayOfYear(k));
+          sportSplit[sp.key].total++;
+          if (d?.sport === true) { sportDone++; sportSplit[sp.key].done++; }
+          if (d?.phone === true) phoneDone++;
+          if (d?.lord === true) lordDone++;
+        }
+
+        const sleepAvg = sleepLoggedDays > 0 ? sleepTotalHours / sleepLoggedDays : null;
+        const sleepBalance = sleepLoggedDays > 0 ? sleepTotalHours - (sleepLoggedDays * 6) : 0;
+        const sleepAvgScore = sleepAvg !== null ? Math.max(0, 100 - (Math.abs(sleepAvg - 6) / 6) * 100) : null;
+
+        let uniDone = 0, uniVacSoFar = 0;
+        for (const k of weekdaysSoFar) {
+          const v = state.days[k]?.uni;
+          if (v === true) uniDone++;
+          else if (v === 'vacation') uniVacSoFar++;
+        }
+        const uniRequiredSoFar = Math.max(0, weekdaysSoFar.length - uniVacSoFar);
+        const uniVacTotalYear = getUsedUniVacations(`${activeYear}-12-31`);
+        const uniRequiredYear = Math.max(0, totalWeekdays - uniVacTotalYear);
+
+        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0;
+        for (const k of allDays) {
+          const d = state.days[k];
+          if (!d) continue;
+          if (d.wake === true) wakeYear++;
+          if (d.sleepRhythmOk === true) sleepRhythmYear++;
+          if (d.sport === true) sportYear++;
+          if (isWeekday(k) && d.uni === true) uniYear++;
+          if (d.phone === true) phoneYear++;
+          if (d.lord === true) lordYear++;
+        }
+
+        const customStats = state.customCategories.map(cat => {
+          if (cat.cadence === 'monthly') {
+            let doneSoFar = 0, doneYear = 0;
+            for (let m = 0; m < 12; m++) {
+              const prefix = `${activeYear}-${pad(m + 1)}-`;
+              if (allDays.some(k => k.startsWith(prefix) && state.days[k]?.custom?.[cat.id] === true)) {
+                doneYear++;
+                if (m <= stichtagMonth) doneSoFar++;
+              }
+            }
+            return { ...cat, doneSoFar, denSoFar: stichtagMonth + 1, doneYear, denYear: 12, ruleLabel: '1x / Monat' };
+          } else if (cat.cadence === 'weekday') {
+            let doneSoFar = 0, doneYear = 0;
+            for (const k of allDays) {
+              if (!isWeekday(k)) continue;
+              if (state.days[k]?.custom?.[cat.id] === true) {
+                doneYear++;
+                if (k <= stichtagKey) doneSoFar++;
+              }
+            }
+            return { ...cat, doneSoFar, denSoFar: weekdaysSoFar.length, doneYear, denYear: totalWeekdays, ruleLabel: 'Mo–Fr' };
+          } else {
+            let doneSoFar = 0, doneYear = 0;
+            for (const k of allDays) {
+              if (state.days[k]?.custom?.[cat.id] === true) {
+                doneYear++;
+                if (k <= stichtagKey) doneSoFar++;
+              }
+            }
+            return { ...cat, doneSoFar, denSoFar: stichtagDoy, doneYear, denYear: totalDays, ruleLabel: 'Täglich' };
+          }
+        });
+
+        const pcts = [
+          (wakeDone / stichtagDoy) * 100,
+          (sleepRhythmDone / stichtagDoy) * 100,
+          (sportDone / stichtagDoy) * 100,
+          (phoneDone / stichtagDoy) * 100,
+          (lordDone / stichtagDoy) * 100
+        ];
+        if (uniRequiredSoFar > 0) pcts.push((uniDone / uniRequiredSoFar) * 100);
+        for (const cs of customStats) if (cs.denSoFar > 0) pcts.push((cs.doneSoFar / cs.denSoFar) * 100);
+        const overallPct = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : 0;
+
+        return {
+          stichtagKey, stichtagDoy, stichtagMonth, totalDays, totalWeekdays,
+          weekdaysSoFarCount: weekdaysSoFar.length,
+          overallPct,
+          wake: { done: wakeDone, den: stichtagDoy, yearDone: wakeYear, yearDen: totalDays },
+          sleep: {
+            rhythmDone: sleepRhythmDone, den: stichtagDoy, yearDone: sleepRhythmYear, yearDen: totalDays,
+            loggedDays: sleepLoggedDays, totalHours: sleepTotalHours,
+            avg: sleepAvg, balance: sleepBalance, avgScore: sleepAvgScore
+          },
+          sport: { done: sportDone, den: stichtagDoy, yearDone: sportYear, yearDen: totalDays, split: sportSplit },
+          uni: {
+            done: uniDone, den: uniRequiredSoFar,
+            vacSoFar: uniVacSoFar, vacTotal: uniVacTotalYear,
+            vacRemaining: Math.max(0, MAX_UNI_VACATION - uniVacTotalYear),
+            yearDone: uniYear, yearDen: uniRequiredYear
+          },
+          phone: { done: phoneDone, den: stichtagDoy, yearDone: phoneYear, yearDen: totalDays },
+          lord: { done: lordDone, den: stichtagDoy, yearDone: lordYear, yearDen: totalDays },
+          customStats
+        };
+      }
+
+      function computeDayScore(k) {
+        const d = state.days[k];
+        if (!d) return { filled: 0, total: 0, done: 0, applicable: 0 };
+        const weekday = isWeekday(k);
+        let filled = 0, total = 0, done = 0, applicable = 0;
+
+        total++; applicable++;
+        if (d.wake === true) { filled++; done++; } else if (d.wake === false) { filled++; }
+
+        total++; applicable++;
+        if (typeof d.sleepHours === 'number') { filled++; if (d.sleepRhythmOk === true) done++; }
+
+        total++; applicable++;
+        if (d.sport === true) { filled++; done++; } else if (d.sport === false) { filled++; }
+
+        if (weekday) {
+          total++;
+          if (d.uni === 'vacation') { filled++; }
+          else {
+            applicable++;
+            if (d.uni === true) { filled++; done++; } else if (d.uni === false) { filled++; }
+          }
+        }
+
+        total++; applicable++;
+        if (d.phone === true) { filled++; done++; } else if (d.phone === false) { filled++; }
+
+        total++; applicable++;
+        if (d.lord === true) { filled++; done++; } else if (d.lord === false) { filled++; }
+
+        for (const cat of state.customCategories) {
+          if (cat.cadence === 'daily' || (cat.cadence === 'weekday' && weekday)) {
+            total++; applicable++;
+            const val = d.custom?.[cat.id];
+            if (val === true) { filled++; done++; } else if (val === false) { filled++; }
+          }
+        }
+        return { filled, total, done, applicable };
+      }
+
+      // --- Render Summary Grid ---
+      function renderSummary() {
+        const st = computeStats(getStichtag());
+        const balSign = st.sleep.balance > 0 ? '+' : '';
+        const balCyc = st.sleep.balance / 1.5;
+        const balCycStr = (balCyc > 0 ? '+' : '') + fmtNum(balCyc, 1);
+
+        document.getElementById('summaryGrid').innerHTML = `
+          <div class="summary-cell">
+            <div class="label">Gesamt-Quote</div>
+            <div class="value">${fmtNum(st.overallPct, 1)}%</div>
+            <div class="sub">Schnitt bis Tag ${st.stichtagDoy}</div>
+          </div>
+          <div class="summary-cell">
+            <div class="label">Schlaf-Schnitt</div>
+            <div class="value">${st.sleep.avg !== null ? fmtNum(st.sleep.avg, 2) + ' h' : '—'}</div>
+            <div class="sub">Konto: ${balSign}${fmtNum(st.sleep.balance, 1)} h (${balCycStr} Zyklen)</div>
+          </div>
+          <div class="summary-cell">
+            <div class="label">Uni-Urlaubstage</div>
+            <div class="value">${st.uni.vacTotal} / ${MAX_UNI_VACATION}</div>
+            <div class="sub">${st.uni.vacRemaining} verbleibend</div>
+          </div>
+          <div class="summary-cell">
+            <div class="label">Fortschritt ${activeYear}</div>
+            <div class="value">${st.stichtagDoy} / ${st.totalDays}</div>
+            <div class="sub">${fmtPct(st.stichtagDoy, st.totalDays)} &middot; ${st.weekdaysSoFarCount} Werktage</div>
+          </div>
+        `;
+      }
+
+      // --- Render Daily Check ---
+      function renderDaily() {
+        const key = selectedDate;
+        const dObj = parseKey(key);
+        const doy = getDayOfYear(key);
+        const weekday = isWeekday(key);
+        const sport = getSportForDay(doy);
+        const data = state.days[key] || {};
+        document.getElementById('btnResetDay').disabled = Object.keys(data).length === 0;
+
+        const dp = document.getElementById('datePicker');
+        dp.min = `${activeYear}-01-01`;
+        dp.max = `${activeYear}-12-31`;
+        dp.value = key;
+        document.getElementById('dayTitle').textContent = `${DOW_NAMES[dObj.getDay()]}, ${dObj.getDate()}. ${MONTH_NAMES[dObj.getMonth()]} ${activeYear}`;
+        document.getElementById('dayMeta').textContent = `Tag ${doy} / ${getTotalDays()} · ${weekday ? 'Werktag (Uni)' : 'Wochenende (Uni frei)'} · Sport: ${sport.name}`;
+
+        const sc = computeDayScore(key);
+        const pct = sc.total > 0 ? (sc.filled / sc.total) * 100 : 0;
+        document.getElementById('dayProgressText').textContent = `Eingabe: ${sc.filled} / ${sc.total} ausgefüllt`;
+        document.getElementById('dayScoreText').textContent = sc.filled > 0 ? `Erfüllt: ${sc.done} / ${sc.applicable} (${fmtPct(sc.done, sc.applicable)})` : '';
+        document.getElementById('dayProgressFill').style.width = `${pct}%`;
+
+        const list = document.getElementById('checkList');
+        list.innerHTML = '';
+
+        function addYNRow({ title, tag, desc, value, onChange, extraHtml = '' }) {
+          const row = document.createElement('div');
+          row.className = 'check-row';
+          row.innerHTML = `
+            <div>
+              <div class="check-title">${title}<span class="tag">${tag}</span></div>
+              <div class="check-rule">${desc}</div>
+              ${extraHtml}
+            </div>
+            <div class="yn-group">
+              <button class="btn-choice ${value === true ? 'active-yes' : ''}" data-v="yes">Ja</button>
+              <button class="btn-choice ${value === false ? 'active-no' : ''}" data-v="no">Nein</button>
+            </div>
+          `;
+          row.querySelector('[data-v="yes"]').onclick = () => onChange(true);
+          row.querySelector('[data-v="no"]').onclick = () => onChange(false);
+          list.appendChild(row);
+          return row;
+        }
+
+        // 1. Aufstehen
+        addYNRow({
+          title: 'Aufstehen um 06:00 Uhr',
+          tag: 'Täglich',
+          desc: 'Jeden Tag ohne Ausnahme um genau 06:00 Uhr aufstehen.',
+          value: data.wake,
+          onChange: (v) => { getDayData(key).wake = v; saveAndRefresh(); }
+        });
+
+        // 2. Schlaf (1.5h Rhythmus & 6h Schnitt)
+        const sleepRow = document.createElement('div');
+        sleepRow.className = 'check-row full-row';
+        const hasSleep = typeof data.sleepHours === 'number';
+        const isOk = data.sleepRhythmOk === true;
+        const bal = computeStats(getStichtag()).sleep.balance;
+        const balText = bal < -0.1
+          ? `Schlaf-Konto: ${fmtNum(bal, 1)} h (früher ins Bett gehen zum Ausgleich)`
+          : bal > 0.1
+            ? `Schlaf-Konto: +${fmtNum(bal, 1)} h`
+            : `Schlaf-Konto: 0,0 h (genau im 6,0h-Schnitt)`;
+
+        const cycles = [
+          { c: 2, h: 3.0, bed: '03:00', diff: '-3,0h' },
+          { c: 3, h: 4.5, bed: '01:30', diff: '-1,5h' },
+          { c: 4, h: 6.0, bed: '00:00', diff: 'Soll' },
+          { c: 5, h: 7.5, bed: '22:30', diff: '+1,5h' },
+          { c: 6, h: 9.0, bed: '21:00', diff: '+3,0h' }
+        ];
+
+        sleepRow.innerHTML = `
+          <div>
+            <div class="check-title">Schlaf: 1,5h-Rhythmus &amp; 6,0h-Schnitt<span class="tag">Täglich</span></div>
+            <div class="check-rule">${balText}</div>
+            <div class="sleep-grid">
+              ${cycles.map(it => {
+                const active = isOk && data.sleepHours === it.h;
+                return `
+                  <button class="sleep-btn ${active ? 'active-yes' : ''}" data-h="${it.h}">
+                    <strong>${it.c} Zyklen (${fmtNum(it.h, 1)}h)</strong>
+                    <small>Bett ${it.bed} &middot; ${it.diff}</small>
+                  </button>
+                `;
+              }).join('')}
+              <button class="sleep-btn ${hasSleep && !isOk ? 'active-no' : ''}" id="btnSleepBad">
+                <strong>Nicht 1,5h</strong>
+                <small>Rhythmus verfehlt</small>
+              </button>
+            </div>
+            <div class="extra-row" style="display:${hasSleep && !isOk ? 'flex' : 'none'}">
+              <label for="customSleep">Tatsächliche Stunden (für 6,0h-Schnitt):</label>
+              <input type="number" id="customSleep" step="0.25" min="0" max="24" style="width:84px" value="${hasSleep && !isOk ? data.sleepHours : 5.5}" />
+              <span>h</span>
+            </div>
+          </div>
+        `;
+        sleepRow.querySelectorAll('[data-h]').forEach(btn => {
+          btn.onclick = () => {
+            const d = getDayData(key);
+            d.sleepHours = parseFloat(btn.dataset.h);
+            d.sleepRhythmOk = true;
+            saveAndRefresh();
+          };
+        });
+        sleepRow.querySelector('#btnSleepBad').onclick = () => {
+          const d = getDayData(key);
+          const v = parseFloat(sleepRow.querySelector('#customSleep').value);
+          d.sleepHours = isNaN(v) ? 5.5 : v;
+          d.sleepRhythmOk = false;
+          saveAndRefresh();
+        };
+        sleepRow.querySelector('#customSleep').onchange = (e) => {
+          const v = parseFloat(e.target.value);
+          if (!isNaN(v) && v >= 0 && v <= 24) {
+            const d = getDayData(key);
+            d.sleepHours = v;
+            d.sleepRhythmOk = false;
+            saveAndRefresh();
+          }
+        };
+        list.appendChild(sleepRow);
+
+        // 3. Sport (15 Min im 3er-Wechsel)
+        const sportRow = addYNRow({
+          title: `15 Min. Sport: ${sport.name}`,
+          tag: 'Täglich · Wechsel',
+          desc: 'Täglich 15 Min. im Wechsel (Joggen / Klimmzüge / Liegestütze) — so viel wie möglich.',
+          value: data.sport,
+          extraHtml: `<div class="extra-row"><input type="text" id="sportNote" placeholder="Notiz optional (z. B. 2,5 km / 45 Wdh.)" style="width:240px" value="${(data.sportNote || '').replace(/"/g, '&quot;')}" /></div>`,
+          onChange: (v) => { getDayData(key).sport = v; saveAndRefresh(); }
+        });
+        sportRow.querySelector('#sportNote').onchange = (e) => {
+          getDayData(key).sportNote = e.target.value.trim();
+          saveState();
+        };
+
+        // 4. Uni Lernen (Mo-Fr, max 30 Urlaubstage)
+        const uniRow = document.createElement('div');
+        const vacTotal = getUsedUniVacations(`${activeYear}-12-31`);
+        const vacRem = Math.max(0, MAX_UNI_VACATION - vacTotal);
+        if (!weekday) {
+          uniRow.className = 'check-row row-off';
+          uniRow.innerHTML = `
+            <div>
+              <div class="check-title">Uni Lernen (6 Module à 15 Min. / 2h)<span class="tag">Mo–Fr</span></div>
+              <div class="check-rule">Wochenende &mdash; kein Lerntag.</div>
+            </div>
+            <div style="text-align:right; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
+          `;
+        } else {
+          const v = data.uni;
+          uniRow.className = 'check-row';
+          uniRow.innerHTML = `
+            <div>
+              <div class="check-title">Uni Lernen (6 Module à 15 Min. / 2h)<span class="tag">Mo–Fr</span></div>
+              <div class="check-rule">Urlaubstage genutzt: ${vacTotal} / ${MAX_UNI_VACATION} (${vacRem} übrig). Urlaub zählt nicht als Fehltag.</div>
+            </div>
+            <div class="yn-group three">
+              <button class="btn-choice ${v === true ? 'active-yes' : ''}" data-u="yes">Ja</button>
+              <button class="btn-choice ${v === false ? 'active-no' : ''}" data-u="no">Nein</button>
+              <button class="btn-choice ${v === 'vacation' ? 'active-vac' : ''}" data-u="vac" ${v !== 'vacation' && vacRem <= 0 ? 'disabled' : ''}>Urlaub</button>
+            </div>
+          `;
+          uniRow.querySelector('[data-u="yes"]').onclick = () => { getDayData(key).uni = true; saveAndRefresh(); };
+          uniRow.querySelector('[data-u="no"]').onclick = () => { getDayData(key).uni = false; saveAndRefresh(); };
+          uniRow.querySelector('[data-u="vac"]').onclick = () => {
+            if (v !== 'vacation' && vacRem <= 0) return;
+            getDayData(key).uni = 'vacation';
+            saveAndRefresh();
+          };
+        }
+        list.appendChild(uniRow);
+
+        // 5. Handy 100% um 6:00
+        addYNRow({
+          title: 'Handy um 06:00 Uhr auf 100%',
+          tag: 'Täglich',
+          desc: 'Akku steht um genau 06:00 Uhr bei 100%.',
+          value: data.phone,
+          onChange: (v) => { getDayData(key).phone = v; saveAndRefresh(); }
+        });
+
+        // 6. Zeit für den HERRN
+        addYNRow({
+          title: 'Mind. 20 Min. für den HERRN',
+          tag: 'Täglich',
+          desc: 'Jeden Tag mindestens 20 Minuten etwas für den HERRN tun.',
+          value: data.lord,
+          onChange: (v) => { getDayData(key).lord = v; saveAndRefresh(); }
+        });
+
+        // 7. Custom Categories
+        const monthPrefix = key.slice(0, 8);
+        for (const cat of state.customCategories) {
+          if (cat.cadence === 'weekday' && !weekday) {
+            const r = document.createElement('div');
+            r.className = 'check-row row-off';
+            r.innerHTML = `
+              <div>
+                <div class="check-title">${cat.name}<span class="tag">Mo–Fr</span></div>
+                <div class="check-rule">${cat.desc || 'Wochenende — frei.'}</div>
+              </div>
+              <div style="text-align:right; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
+            `;
+            list.appendChild(r);
+          } else if (cat.cadence === 'monthly') {
+            const doneMonth = getYearDays().some(k => k.startsWith(monthPrefix) && state.days[k]?.custom?.[cat.id] === true);
+            addYNRow({
+              title: cat.name,
+              tag: '1x / Monat',
+              desc: `${cat.desc ? cat.desc + ' · ' : ''}${doneMonth ? `Im ${MONTH_NAMES[dObj.getMonth()]} bereits erledigt.` : `Im ${MONTH_NAMES[dObj.getMonth()]} noch offen.`}`,
+              value: data.custom?.[cat.id],
+              onChange: (v) => {
+                const d = getDayData(key);
+                if (!d.custom) d.custom = {};
+                d.custom[cat.id] = v;
+                saveAndRefresh();
+              }
+            });
+          } else {
+            addYNRow({
+              title: cat.name,
+              tag: cat.cadence === 'weekday' ? 'Mo–Fr' : 'Täglich',
+              desc: cat.desc || (cat.cadence === 'weekday' ? 'Werktage Mo–Fr' : 'Jeden Tag im Jahr'),
+              value: data.custom?.[cat.id],
+              onChange: (v) => {
+                const d = getDayData(key);
+                if (!d.custom) d.custom = {};
+                d.custom[cat.id] = v;
+                saveAndRefresh();
+              }
+            });
+          }
+        }
+      }
+
+      // --- Render Stats Table & Details ---
+      function renderStats() {
+        const stKey = getStichtag();
+        const st = computeStats(stKey);
+        const dObj = parseKey(stKey);
+
+        const stPicker = document.getElementById('stichtagPicker');
+        stPicker.min = `${activeYear}-01-01`;
+        stPicker.max = `${activeYear}-12-31`;
+        stPicker.value = stKey;
+        document.getElementById('thYearCol').textContent = `Jahr ${activeYear}`;
+        document.getElementById('stichtagExplain').textContent =
+          `Bis ${dObj.getDate()}. ${MONTH_NAMES[dObj.getMonth()]} ${activeYear} (Tag ${st.stichtagDoy} / ${st.totalDays} · ${st.weekdaysSoFarCount} Werktage · ${st.stichtagMonth + 1} Monate)`;
+
+        const rows = [
+          { name: 'Aufstehen 06:00 Uhr', rule: 'Täglich', d1: st.wake.done, n1: st.wake.den, d2: st.wake.yearDone, n2: st.totalDays },
+          { name: 'Schlaf-Rhythmus (÷ 1,5h)', rule: 'Täglich', d1: st.sleep.rhythmDone, n1: st.sleep.den, d2: st.sleep.yearDone, n2: st.totalDays },
+          { name: '15 Min. Sport (Wechsel)', rule: 'Täglich', d1: st.sport.done, n1: st.sport.den, d2: st.sport.yearDone, n2: st.totalDays },
+          { name: 'Uni Lernen (6 Module)', rule: 'Mo–Fr (ohne Urlaub)', d1: st.uni.done, n1: st.uni.den, d2: st.uni.yearDone, n2: st.uni.yearDen },
+          { name: 'Handy 100% um 06:00', rule: 'Täglich', d1: st.phone.done, n1: st.phone.den, d2: st.phone.yearDone, n2: st.totalDays },
+          { name: 'Mind. 20 Min. für den HERRN', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
+          ...st.customStats.map(c => ({
+            name: c.name, rule: c.ruleLabel, d1: c.doneSoFar, n1: c.denSoFar, d2: c.doneYear, n2: c.denYear
+          }))
+        ];
+
+        const tbody = document.getElementById('statsBody');
+        tbody.innerHTML = rows.map(r => {
+          const pct = r.n1 > 0 ? Math.min(100, (r.d1 / r.n1) * 100) : 0;
+          return `
+            <tr>
+              <td><strong>${r.name}</strong></td>
+              <td style="color:var(--muted)">${r.rule}</td>
+              <td class="num">${r.d1} / ${r.n1}</td>
+              <td class="num"><strong>${fmtPct(r.d1, r.n1)}</strong></td>
+              <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+              <td class="num">${r.d2} / ${r.n2}</td>
+              <td class="num">${fmtPct(r.d2, r.n2)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const sp = st.sport.split;
+        const bal = st.sleep.balance;
+        const balSign = bal > 0 ? '+' : '';
+        document.getElementById('detailGrid').innerHTML = `
+          <div class="detail-box">
+            <h3>Schlaf-Bilanz (Ziel: 6,00 h)</h3>
+            <div class="kv-row"><span>Aktueller Schnitt</span><strong>${st.sleep.avg !== null ? fmtNum(st.sleep.avg, 2) + ' h' : '—'}</strong></div>
+            <div class="kv-row"><span>Zielgenauigkeit</span><strong>${st.sleep.avgScore !== null ? fmtNum(st.sleep.avgScore, 1) + '%' : '—'}</strong></div>
+            <div class="kv-row"><span>Schlaf-Konto</span><strong>${balSign}${fmtNum(bal, 1)} h (${balSign}${fmtNum(bal / 1.5, 1)} Zyklen)</strong></div>
+            <div class="kv-row"><span>Erfasste Nächte</span><strong>${st.sleep.loggedDays} (${fmtNum(st.sleep.totalHours, 1)} h)</strong></div>
+          </div>
+          <div class="detail-box">
+            <h3>Sport 3er-Wechsel</h3>
+            <div class="kv-row"><span>Joggen</span><strong>${sp.joggen.done} / ${sp.joggen.total} (${fmtPct(sp.joggen.done, sp.joggen.total)})</strong></div>
+            <div class="kv-row"><span>Klimmzüge</span><strong>${sp.klimmzuege.done} / ${sp.klimmzuege.total} (${fmtPct(sp.klimmzuege.done, sp.klimmzuege.total)})</strong></div>
+            <div class="kv-row"><span>Liegestütze</span><strong>${sp.liegestuetze.done} / ${sp.liegestuetze.total} (${fmtPct(sp.liegestuetze.done, sp.liegestuetze.total)})</strong></div>
+          </div>
+          <div class="detail-box">
+            <h3>Uni-Urlaubstage</h3>
+            <div class="kv-row"><span>Genutzt bis Stichtag</span><strong>${st.uni.vacSoFar} Tage</strong></div>
+            <div class="kv-row"><span>Genutzt im Jahr ${activeYear}</span><strong>${st.uni.vacTotal} / ${MAX_UNI_VACATION}</strong></div>
+            <div class="kv-row"><span>Verbleibend</span><strong>${st.uni.vacRemaining} Tage</strong></div>
+          </div>
+        `;
+      }
+
+      // --- Render Calendar ---
+      function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        for (let m = 0; m < 12; m++) {
+          const card = document.createElement('div');
+          card.className = 'month-card';
+          const firstDay = new Date(activeYear, m, 1);
+          const daysInMonth = new Date(activeYear, m + 1, 0).getDate();
+          const startOffset = (firstDay.getDay() + 6) % 7;
+
+          let mDone = 0, mApp = 0, cells = '';
+          for (let i = 0; i < startOffset; i++) cells += `<div class="cal-day empty"></div>`;
+          for (let day = 1; day <= daysInMonth; day++) {
+            const key = `${activeYear}-${pad(m + 1)}-${pad(day)}`;
+            const sc = computeDayScore(key);
+            let lvl = '';
+            if (sc.filled > 0 && sc.applicable > 0) {
+              const r = sc.done / sc.applicable;
+              mDone += sc.done; mApp += sc.applicable;
+              if (r >= 0.999) lvl = 'lvl-4';
+              else if (r >= 0.75) lvl = 'lvl-3';
+              else if (r >= 0.5) lvl = 'lvl-2';
+              else lvl = 'lvl-1';
+            }
+            const sel = key === selectedDate ? 'selected' : '';
+            cells += `<div class="cal-day ${lvl} ${sel}" data-key="${key}" title="${day}. ${MONTH_NAMES[m]}: ${sc.filled > 0 ? sc.done + '/' + sc.applicable : 'Offen'}">${day}</div>`;
+          }
+
+          card.innerHTML = `
+            <div class="month-head">
+              <span>${MONTH_NAMES[m]}</span>
+              <span>${mApp > 0 ? fmtPct(mDone, mApp) : '—'}</span>
+            </div>
+            <div class="dow-row"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+            <div class="days-grid">${cells}</div>
+          `;
+          card.querySelectorAll('.cal-day[data-key]').forEach(el => {
+            el.onclick = () => {
+              selectedDate = el.dataset.key;
+              switchView('daily');
+              renderAll();
+            };
+          });
+          grid.appendChild(card);
+        }
+      }
+
+      // --- Render Custom Categories Modal ---
+      function renderCustomCatList() {
+        const box = document.getElementById('customCatList');
+        if (!state.customCategories.length) {
+          box.innerHTML = `<div style="font-size:12px; color:var(--dim);">Keine eigenen Kategorien.</div>`;
+          return;
+        }
+        const labels = { daily: 'Täglich', weekday: 'Mo–Fr', monthly: '1x / Monat' };
+        box.innerHTML = state.customCategories.map(c => `
+          <div class="custom-item">
+            <span><strong>${c.name}</strong> (${labels[c.cadence]})</span>
+            <button data-del="${c.id}" style="padding:3px 8px; font-size:11px;">Entfernen</button>
+          </div>
+        `).join('');
+        box.querySelectorAll('[data-del]').forEach(btn => {
+          btn.onclick = () => {
+            if (!confirm('Kategorie wirklich entfernen?')) return;
+            state.customCategories = state.customCategories.filter(x => x.id !== btn.dataset.del);
+            saveAndRefresh();
+            renderCustomCatList();
+          };
+        });
+      }
+
+      function renderYearChrome() {
+        const total = getTotalDays();
+        document.getElementById('brandTitle').textContent = `Jahres-Tracker ${activeYear}`;
+        document.getElementById('brandSub').innerHTML = `Tagesprotokoll &middot; ${total} Tage &middot; Schwarz-Wei&szlig;`;
+        document.getElementById('tabCalendar').textContent = `Kalender (${total})`;
+        document.querySelectorAll('.year-btn').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.year) === activeYear);
+        });
+      }
+
+      function renderAll() {
+        renderYearChrome();
+        renderSummary();
+        renderDaily();
+        renderStats();
+        renderCalendar();
+      }
+
+      function saveAndRefresh() {
+        saveState();
+        renderAll();
+      }
+
+      // --- Events ---
+      function switchView(name) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+        document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${name}`));
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(b => { b.onclick = () => switchView(b.dataset.view); });
+      document.getElementById('btnConnectFile').onclick = () => connectJsonFile();
+      document.getElementById('btnForceSave').onclick = () => writeToConnectedFile();
+
+      document.querySelectorAll('.year-btn').forEach(btn => {
+        btn.onclick = () => {
+          const y = Number(btn.dataset.year);
+          if (y === activeYear) return;
+          activeYear = y;
+          selectedDate = getInitialDate(y);
+          stichtagManual = null;
+          renderAll();
+        };
+      });
+
+      document.getElementById('datePicker').onchange = (e) => {
+        if (e.target.value >= `${activeYear}-01-01` && e.target.value <= `${activeYear}-12-31`) {
+          selectedDate = e.target.value;
+          renderAll();
+        }
+      };
+      document.getElementById('btnPrevDay').onclick = () => {
+        const doy = getDayOfYear(selectedDate);
+        if (doy > 1) { selectedDate = keyFromDoy(activeYear, doy - 1); renderAll(); }
+      };
+      document.getElementById('btnNextDay').onclick = () => {
+        const doy = getDayOfYear(selectedDate);
+        if (doy < getTotalDays()) { selectedDate = keyFromDoy(activeYear, doy + 1); renderAll(); }
+      };
+      document.getElementById('btnToday').onclick = () => { selectedDate = getInitialDate(activeYear); renderAll(); };
+      document.getElementById('btnResetDay').onclick = () => {
+        if (!state.days[selectedDate] || Object.keys(state.days[selectedDate]).length === 0) return;
+        const dObj = parseKey(selectedDate);
+        const label = `${DOW_NAMES[dObj.getDay()]}, ${dObj.getDate()}. ${MONTH_NAMES[dObj.getMonth()]} ${dObj.getFullYear()}`;
+        if (!confirm(`Alle Einträge für ${label} wirklich löschen?`)) return;
+        delete state.days[selectedDate];
+        saveAndRefresh();
+      };
+
+      document.getElementById('stichtagPicker').onchange = (e) => {
+        if (e.target.value >= `${activeYear}-01-01` && e.target.value <= `${activeYear}-12-31`) {
+          stichtagManual = e.target.value;
+          renderAll();
+        }
+      };
+      document.getElementById('btnStichtagAuto').onclick = () => { stichtagManual = null; renderAll(); };
+
+      // Modal
+      const modal = document.getElementById('catModal');
+      document.getElementById('btnCustomCats').onclick = () => { renderCustomCatList(); modal.classList.add('open'); };
+      document.getElementById('btnCloseModal').onclick = () => modal.classList.remove('open');
+      modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+
+      document.getElementById('btnAddCat').onclick = () => {
+        const name = document.getElementById('newCatName').value.trim();
+        const desc = document.getElementById('newCatDesc').value.trim();
+        const cadence = document.getElementById('newCatCadence').value;
+        if (!name) return;
+        state.customCategories.push({ id: 'cat_' + Date.now(), name, desc, cadence });
+        document.getElementById('newCatName').value = '';
+        document.getElementById('newCatDesc').value = '';
+        saveAndRefresh();
+        renderCustomCatList();
+      };
+
+      // Export / Import fallback
+      document.getElementById('btnExport').onclick = () => {
+        const blob = new Blob([JSON.stringify(buildSortedPayload(), null, 2) + '\n'], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'daten.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const importInput = document.getElementById('importFile');
+      document.getElementById('btnImport').onclick = () => importInput.click();
+      importInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || typeof parsed !== 'object' || !parsed.days) throw new Error('Ungültiges Format');
+            state.days = normalizeLoadedDays(parsed.days);
+            state.customCategories = parsed.customCategories || [];
+            saveAndRefresh();
+          } catch (err) { alert('Fehler beim Laden: ' + err.message); }
+        };
+        reader.readAsText(file);
+        importInput.value = '';
+      };
+
+      renderAll();
+      checkRememberedHandle();
+    })();
+  </script>
+</body>
+</html>
