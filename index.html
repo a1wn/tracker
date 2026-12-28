@@ -334,6 +334,7 @@
     }
 
     .bar-track {
+      position: relative;
       height: 6px;
       background: var(--gray-light);
       width: 100%;
@@ -342,6 +343,24 @@
     .bar-fill {
       height: 100%;
       background: var(--black);
+    }
+
+    .bar-mark-80 {
+      position: absolute;
+      left: 80%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--black);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .goal-hint {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 4px;
     }
 
     /* Daily Check Table / List */
@@ -905,6 +924,9 @@
       const ALLOWED_YEARS = [2026, 2027, 2028];
       const STORAGE_KEY = 'tracker_2027_v1';
       const MAX_UNI_VACATION = 30;
+      const GOAL_PCT = 80;
+      // 5 Tage 7,5h (22:30) + 2 Tage 6,0h (00:00) = 49,5h / 7 = 7,0714h Schnitt
+      const SLEEP_TARGET_HOURS = (5 * 7.5 + 2 * 6.0) / 7;
       const SPORTS = [
         { key: 'joggen', name: 'Joggen' },
         { key: 'klimmzuege', name: 'Klimmzüge' },
@@ -985,7 +1007,7 @@
       }
 
       // --- Sorted JSON Serialization & Normalization (2026 / 2027 / 2028) ---
-      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'piano', 'clarinet', 'family', 'custom'];
+      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'piano', 'clarinet', 'family', 'reading', 'custom'];
 
       function sortDayObject(obj) {
         const sorted = {};
@@ -1377,7 +1399,7 @@
         const weekdaysSoFar = daysSoFar.filter(isWeekday);
 
         let wakeDone = 0, sleepRhythmDone = 0, sleepLoggedDays = 0, sleepTotalHours = 0;
-        let sportDone = 0, phoneDone = 0, lordDone = 0, pianoDone = 0, clarinetDone = 0, familyDone = 0;
+        let sportDone = 0, phoneDone = 0, lordDone = 0, pianoDone = 0, clarinetDone = 0, familyDone = 0, readingDone = 0;
         const sportSplit = {
           joggen: { done: 0, total: 0 },
           klimmzuege: { done: 0, total: 0 },
@@ -1400,11 +1422,12 @@
           if (d?.piano === true) pianoDone++;
           if (d?.clarinet === true) clarinetDone++;
           if (d?.family === true) familyDone++;
+          if (d?.reading === true) readingDone++;
         }
 
         const sleepAvg = sleepLoggedDays > 0 ? sleepTotalHours / sleepLoggedDays : null;
-        const sleepBalance = sleepLoggedDays > 0 ? sleepTotalHours - (sleepLoggedDays * 6) : 0;
-        const sleepAvgScore = sleepAvg !== null ? Math.max(0, 100 - (Math.abs(sleepAvg - 6) / 6) * 100) : null;
+        const sleepBalance = sleepLoggedDays > 0 ? sleepTotalHours - (sleepLoggedDays * SLEEP_TARGET_HOURS) : 0;
+        const sleepAvgScore = sleepAvg !== null ? Math.max(0, 100 - (Math.abs(sleepAvg - SLEEP_TARGET_HOURS) / SLEEP_TARGET_HOURS) * 100) : null;
 
         let uniDone = 0, uniVacSoFar = 0;
         for (const k of weekdaysSoFar) {
@@ -1416,7 +1439,7 @@
         const uniVacTotalYear = getUsedUniVacations(`${activeYear}-12-31`);
         const uniRequiredYear = Math.max(0, totalWeekdays - uniVacTotalYear);
 
-        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0;
+        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0, readingYear = 0;
         for (const k of allDays) {
           const d = state.days[k];
           if (!d) continue;
@@ -1429,6 +1452,7 @@
           if (d.piano === true) pianoYear++;
           if (d.clarinet === true) clarinetYear++;
           if (d.family === true) familyYear++;
+          if (d.reading === true) readingYear++;
         }
 
         const customStats = state.customCategories.map(cat => {
@@ -1472,7 +1496,8 @@
           (lordDone / stichtagDoy) * 100,
           (pianoDone / stichtagDoy) * 100,
           (clarinetDone / stichtagDoy) * 100,
-          (familyDone / stichtagDoy) * 100
+          (familyDone / stichtagDoy) * 100,
+          (readingDone / stichtagDoy) * 100
         ];
         if (uniRequiredSoFar > 0) pcts.push((uniDone / uniRequiredSoFar) * 100);
         for (const cs of customStats) if (cs.denSoFar > 0) pcts.push((cs.doneSoFar / cs.denSoFar) * 100);
@@ -1500,6 +1525,7 @@
           piano: { done: pianoDone, den: stichtagDoy, yearDone: pianoYear, yearDen: totalDays },
           clarinet: { done: clarinetDone, den: stichtagDoy, yearDone: clarinetYear, yearDen: totalDays },
           family: { done: familyDone, den: stichtagDoy, yearDone: familyYear, yearDen: totalDays },
+          reading: { done: readingDone, den: stichtagDoy, yearDone: readingYear, yearDen: totalDays },
           customStats
         };
       }
@@ -1543,6 +1569,9 @@
         total++; applicable++;
         if (d.family === true) { filled++; done++; } else if (d.family === false) { filled++; }
 
+        total++; applicable++;
+        if (d.reading === true) { filled++; done++; } else if (d.reading === false) { filled++; }
+
         for (const cat of state.customCategories) {
           if (cat.cadence === 'daily' || (cat.cadence === 'weekday' && weekday)) {
             total++; applicable++;
@@ -1563,13 +1592,13 @@
         document.getElementById('summaryGrid').innerHTML = `
           <div class="summary-cell">
             <div class="label">Gesamt-Quote</div>
-            <div class="value">${fmtNum(st.overallPct, 1)}%</div>
-            <div class="sub">Schnitt bis Tag ${st.stichtagDoy}</div>
+            <div class="value">${fmtNum(st.overallPct, 1)}% <span class="goal-hint">/ ${GOAL_PCT}%</span></div>
+            <div class="sub">Ziel ${GOAL_PCT}% &middot; bis Tag ${st.stichtagDoy}</div>
           </div>
           <div class="summary-cell">
             <div class="label">Schlaf-Schnitt</div>
             <div class="value">${st.sleep.avg !== null ? fmtNum(st.sleep.avg, 2) + ' h' : '—'}</div>
-            <div class="sub">Konto: ${balSign}${fmtNum(st.sleep.balance, 1)} h (${balCycStr} Zyklen)</div>
+            <div class="sub">Ziel ${fmtNum(SLEEP_TARGET_HOURS, 2)}h &middot; Konto ${balSign}${fmtNum(st.sleep.balance, 1)}h</div>
           </div>
           <div class="summary-cell">
             <div class="label">Uni-Urlaubstage</div>
@@ -1808,6 +1837,14 @@
           onToggle: (v) => toggleField(key, 'family', v)
         });
 
+        // 10. 15 Min. Lesen (im Zug)
+        addYNRow({
+          title: '15 Min. Lesen',
+          sub: 'im Zug',
+          value: data.reading,
+          onToggle: (v) => toggleField(key, 'reading', v)
+        });
+
         // 9. Custom Categories
         const monthPrefix = key.slice(0, 8);
         for (const cat of state.customCategories) {
@@ -1865,6 +1902,7 @@
           { name: '15 Min. Klavier spielen', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
           { name: '15 Min. Klarinette spielen', rule: 'Täglich', d1: st.clarinet.done, n1: st.clarinet.den, d2: st.clarinet.yearDone, n2: st.totalDays },
           { name: '30 Min. Familie', rule: 'Täglich', d1: st.family.done, n1: st.family.den, d2: st.family.yearDone, n2: st.totalDays },
+          { name: '15 Min. Lesen', rule: 'Täglich (Zug)', d1: st.reading.done, n1: st.reading.den, d2: st.reading.yearDone, n2: st.totalDays },
           ...st.customStats.map(c => ({
             name: c.name, rule: c.ruleLabel, d1: c.doneSoFar, n1: c.denSoFar, d2: c.doneYear, n2: c.denYear
           }))
@@ -1873,13 +1911,14 @@
         const tbody = document.getElementById('statsBody');
         tbody.innerHTML = rows.map(r => {
           const pct = r.n1 > 0 ? Math.min(100, (r.d1 / r.n1) * 100) : 0;
+          const hit = r.n1 > 0 && (r.d1 / r.n1) * 100 >= GOAL_PCT;
           return `
             <tr>
               <td><strong>${r.name}</strong></td>
               <td style="color:var(--muted)">${r.rule}</td>
               <td class="num">${r.d1} / ${r.n1}</td>
-              <td class="num"><strong>${fmtPct(r.d1, r.n1)}</strong></td>
-              <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+              <td class="num"><strong>${fmtPct(r.d1, r.n1)}</strong><span class="goal-hint">${hit ? '&#10003; 80%' : '/ 80%'}</span></td>
+              <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div><div class="bar-mark-80" title="Ziel: 80%"></div></div></td>
               <td class="num">${r.d2} / ${r.n2}</td>
               <td class="num">${fmtPct(r.d2, r.n2)}</td>
             </tr>
@@ -1891,7 +1930,8 @@
         const balSign = bal > 0 ? '+' : '';
         document.getElementById('detailGrid').innerHTML = `
           <div class="detail-box">
-            <h3>Schlaf-Bilanz (Ziel: 6,00 h)</h3>
+            <h3>Schlaf-Bilanz (Ziel: ${fmtNum(SLEEP_TARGET_HOURS, 2)} h)</h3>
+            <div class="kv-row"><span>Plan</span><strong>5&times; 7,5h (22:30) &middot; 2&times; 6,0h (00:00)</strong></div>
             <div class="kv-row"><span>Aktueller Schnitt</span><strong>${st.sleep.avg !== null ? fmtNum(st.sleep.avg, 2) + ' h' : '—'}</strong></div>
             <div class="kv-row"><span>Zielgenauigkeit</span><strong>${st.sleep.avgScore !== null ? fmtNum(st.sleep.avgScore, 1) + '%' : '—'}</strong></div>
             <div class="kv-row"><span>Schlaf-Konto</span><strong>${balSign}${fmtNum(bal, 1)} h (${balSign}${fmtNum(bal / 1.5, 1)} Zyklen)</strong></div>
