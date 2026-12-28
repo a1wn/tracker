@@ -985,7 +985,7 @@
       }
 
       // --- Sorted JSON Serialization & Normalization (2026 / 2027 / 2028) ---
-      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'piano', 'clarinet', 'custom'];
+      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'piano', 'clarinet', 'family', 'custom'];
 
       function sortDayObject(obj) {
         const sorted = {};
@@ -1377,7 +1377,7 @@
         const weekdaysSoFar = daysSoFar.filter(isWeekday);
 
         let wakeDone = 0, sleepRhythmDone = 0, sleepLoggedDays = 0, sleepTotalHours = 0;
-        let sportDone = 0, phoneDone = 0, lordDone = 0, pianoDone = 0, clarinetDone = 0;
+        let sportDone = 0, phoneDone = 0, lordDone = 0, pianoDone = 0, clarinetDone = 0, familyDone = 0;
         const sportSplit = {
           joggen: { done: 0, total: 0 },
           klimmzuege: { done: 0, total: 0 },
@@ -1399,6 +1399,7 @@
           if (d?.lord === true) lordDone++;
           if (d?.piano === true) pianoDone++;
           if (d?.clarinet === true) clarinetDone++;
+          if (d?.family === true) familyDone++;
         }
 
         const sleepAvg = sleepLoggedDays > 0 ? sleepTotalHours / sleepLoggedDays : null;
@@ -1415,7 +1416,7 @@
         const uniVacTotalYear = getUsedUniVacations(`${activeYear}-12-31`);
         const uniRequiredYear = Math.max(0, totalWeekdays - uniVacTotalYear);
 
-        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0;
+        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0;
         for (const k of allDays) {
           const d = state.days[k];
           if (!d) continue;
@@ -1427,6 +1428,7 @@
           if (d.lord === true) lordYear++;
           if (d.piano === true) pianoYear++;
           if (d.clarinet === true) clarinetYear++;
+          if (d.family === true) familyYear++;
         }
 
         const customStats = state.customCategories.map(cat => {
@@ -1469,7 +1471,8 @@
           (phoneDone / stichtagDoy) * 100,
           (lordDone / stichtagDoy) * 100,
           (pianoDone / stichtagDoy) * 100,
-          (clarinetDone / stichtagDoy) * 100
+          (clarinetDone / stichtagDoy) * 100,
+          (familyDone / stichtagDoy) * 100
         ];
         if (uniRequiredSoFar > 0) pcts.push((uniDone / uniRequiredSoFar) * 100);
         for (const cs of customStats) if (cs.denSoFar > 0) pcts.push((cs.doneSoFar / cs.denSoFar) * 100);
@@ -1496,6 +1499,7 @@
           lord: { done: lordDone, den: stichtagDoy, yearDone: lordYear, yearDen: totalDays },
           piano: { done: pianoDone, den: stichtagDoy, yearDone: pianoYear, yearDen: totalDays },
           clarinet: { done: clarinetDone, den: stichtagDoy, yearDone: clarinetYear, yearDen: totalDays },
+          family: { done: familyDone, den: stichtagDoy, yearDone: familyYear, yearDen: totalDays },
           customStats
         };
       }
@@ -1535,6 +1539,9 @@
 
         total++; applicable++;
         if (d.clarinet === true) { filled++; done++; } else if (d.clarinet === false) { filled++; }
+
+        total++; applicable++;
+        if (d.family === true) { filled++; done++; } else if (d.family === false) { filled++; }
 
         for (const cat of state.customCategories) {
           if (cat.cadence === 'daily' || (cat.cadence === 'weekday' && weekday)) {
@@ -1794,6 +1801,13 @@
           onToggle: (v) => toggleField(key, 'clarinet', v)
         });
 
+        // 9. 30 Min. Familie
+        addYNRow({
+          title: '30 Min. Familie',
+          value: data.family,
+          onToggle: (v) => toggleField(key, 'family', v)
+        });
+
         // 9. Custom Categories
         const monthPrefix = key.slice(0, 8);
         for (const cat of state.customCategories) {
@@ -1850,6 +1864,7 @@
           { name: 'Mind. 20 Min. für den HERRN', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
           { name: '15 Min. Klavier spielen', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
           { name: '15 Min. Klarinette spielen', rule: 'Täglich', d1: st.clarinet.done, n1: st.clarinet.den, d2: st.clarinet.yearDone, n2: st.totalDays },
+          { name: '30 Min. Familie', rule: 'Täglich', d1: st.family.done, n1: st.family.den, d2: st.family.yearDone, n2: st.totalDays },
           ...st.customStats.map(c => ({
             name: c.name, rule: c.ruleLabel, d1: c.doneSoFar, n1: c.denSoFar, d2: c.doneYear, n2: c.denYear
           }))
