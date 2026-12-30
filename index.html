@@ -419,8 +419,17 @@
       grid-template-columns: 1fr 1fr 1fr;
     }
 
+    .check-row.wide-ctrl {
+      grid-template-columns: 1fr 312px;
+    }
+
     .yn-group.five {
       grid-template-columns: repeat(5, 1fr);
+    }
+
+    .yn-group.seven {
+      grid-template-columns: repeat(7, 1fr);
+      width: 312px;
     }
 
     .btn-choice {
@@ -439,7 +448,8 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .yn-group.five .btn-choice {
+    .yn-group.five .btn-choice,
+    .yn-group.seven .btn-choice {
       font-size: 11px;
       letter-spacing: 0;
       text-transform: none;
@@ -769,12 +779,15 @@
       .day-title { font-size: 17px; }
       .day-banner-controls { padding: 8px; gap: 5px; }
       .check-row { grid-template-columns: 1fr 180px; min-height: 54px; padding: 9px 10px; gap: 8px; }
+      .check-row.wide-ctrl { grid-template-columns: 1fr; gap: 8px; }
       .check-title { font-size: 13px; }
       .yn-group { width: 180px; gap: 3px; }
       .yn-group.three { width: 180px; gap: 3px; }
       .yn-group.five { width: 180px; gap: 3px; }
+      .yn-group.seven { width: 100%; gap: 3px; }
       .btn-choice { height: 34px; padding: 0 2px; font-size: 11px; letter-spacing: 0.02em; }
-      .yn-group.five .btn-choice { font-size: 10px; }
+      .yn-group.five .btn-choice,
+      .yn-group.seven .btn-choice { font-size: 10px; }
       .detail-grid { grid-template-columns: 1fr; }
       .calendar-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -948,6 +961,8 @@
       const ALLOWED_YEARS = [2026, 2027, 2028];
       const STORAGE_KEY = 'tracker_2027_v1';
       const MAX_UNI_VACATION = 30;
+      const UNI_TARGET_HOURS = 6.0;
+      const UNI_PRESETS = [0, 1.5, 3.0, 4.5, 6.0];
       const GOAL_PCT = 80;
       // 5 Tage 7,5h (22:30) + 2 Tage 6,0h (00:00) = 49,5h / 7 = 7,0714h Schnitt
       const SLEEP_TARGET_HOURS = (5 * 7.5 + 2 * 6.0) / 7;
@@ -1031,7 +1046,7 @@
       }
 
       // --- Sorted JSON Serialization & Normalization (2026 / 2027 / 2028) ---
-      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'phone', 'lord', 'piano', 'clarinet', 'family', 'reading', 'custom'];
+      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'uniCustom', 'phone', 'lord', 'piano', 'clarinet', 'family', 'reading', 'custom'];
 
       function sortDayObject(obj) {
         const sorted = {};
@@ -1403,11 +1418,32 @@
         saveAndRefresh();
       }
 
+      function getUniState(d) {
+        if (!d || d.uni === undefined || d.uni === null) {
+          return { status: 'empty', hours: null, isCustom: false };
+        }
+        if (d.uni === 'vacation') {
+          return { status: 'vacation', hours: null, isCustom: false };
+        }
+        // Legacy migration: true -> 6.0h, false -> 0h
+        if (d.uni === true) {
+          return { status: 'hours', hours: 6.0, isCustom: false };
+        }
+        if (d.uni === false) {
+          return { status: 'hours', hours: 0, isCustom: false };
+        }
+        if (typeof d.uni === 'number' && !isNaN(d.uni)) {
+          const isCustom = Boolean(d.uniCustom) || !UNI_PRESETS.includes(d.uni);
+          return { status: 'hours', hours: d.uni, isCustom };
+        }
+        return { status: 'empty', hours: null, isCustom: false };
+      }
+
       function getUsedUniVacations(upToKey = `${activeYear}-12-31`) {
         let count = 0;
         for (const k of getYearDays()) {
           if (k > upToKey) break;
-          if (isWeekday(k) && state.days[k]?.uni === 'vacation') count++;
+          if (isWeekday(k) && getUniState(state.days[k]).status === 'vacation') count++;
         }
         return count;
       }
@@ -1453,24 +1489,56 @@
         const sleepBalance = sleepLoggedDays > 0 ? sleepTotalHours - (sleepLoggedDays * SLEEP_TARGET_HOURS) : 0;
         const sleepAvgScore = sleepAvg !== null ? Math.max(0, 100 - (Math.abs(sleepAvg - SLEEP_TARGET_HOURS) / SLEEP_TARGET_HOURS) * 100) : null;
 
-        let uniDone = 0, uniVacSoFar = 0;
+        let uniAntiNullSoFar = 0, uni6hSoFar = 0, uniVacSoFar = 0, uniHoursSumSoFar = 0;
         for (const k of weekdaysSoFar) {
-          const v = state.days[k]?.uni;
-          if (v === true) uniDone++;
-          else if (v === 'vacation') uniVacSoFar++;
+          const u = getUniState(state.days[k]);
+          if (u.status === 'vacation') {
+            uniVacSoFar++;
+          } else if (u.status === 'hours') {
+            uniHoursSumSoFar += u.hours;
+            if (u.hours > 0) uniAntiNullSoFar++;
+            if (u.hours >= UNI_TARGET_HOURS) uni6hSoFar++;
+          }
         }
-        const uniRequiredSoFar = Math.max(0, weekdaysSoFar.length - uniVacSoFar);
+        const uniActiveSoFar = Math.max(0, weekdaysSoFar.length - uniVacSoFar);
+        const uniAvg = uniActiveSoFar > 0 ? uniHoursSumSoFar / uniActiveSoFar : null;
+        const uniBalance = uniHoursSumSoFar - (uniActiveSoFar * UNI_TARGET_HOURS);
+        const uni6hPct = uniActiveSoFar > 0 ? (uni6hSoFar / uniActiveSoFar) * 100 : null;
+
+        // Anti-Null Streak: backwards from stichtagKey across weekdays; weekends & URL. pause without breaking; 0 breaks
+        let uniStreak = 0;
+        for (let i = stichtagDoy - 1; i >= 0; i--) {
+          const k = allDays[i];
+          if (!isWeekday(k)) continue;
+          const u = getUniState(state.days[k]);
+          if (u.status === 'vacation') continue;
+          if (u.status === 'hours' && u.hours > 0) {
+            uniStreak++;
+          } else if (k === stichtagKey && u.status === 'empty') {
+            // Today not logged yet -> don't break streak from yesterday
+            continue;
+          } else {
+            break;
+          }
+        }
+
         const uniVacTotalYear = getUsedUniVacations(`${activeYear}-12-31`);
         const uniRequiredYear = Math.max(0, totalWeekdays - uniVacTotalYear);
 
-        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uniYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0, readingYear = 0;
+        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uni6hYear = 0, uniAntiNullYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0, readingYear = 0;
         for (const k of allDays) {
           const d = state.days[k];
           if (!d) continue;
           if (d.wake === true) wakeYear++;
           if (d.sleepRhythmOk === true) sleepRhythmYear++;
           if (d.sport === true) sportYear++;
-          if (isWeekday(k) && d.uni === true) uniYear++;
+          if (isWeekday(k)) {
+            const u = getUniState(d);
+            if (u.status === 'hours') {
+              if (u.hours > 0) uniAntiNullYear++;
+              if (u.hours >= UNI_TARGET_HOURS) uni6hYear++;
+            }
+          }
           if (d.phone === true) phoneYear++;
           if (d.lord === true) lordYear++;
           if (d.piano === true) pianoYear++;
@@ -1523,7 +1591,7 @@
           (familyDone / stichtagDoy) * 100,
           (readingDone / stichtagDoy) * 100
         ];
-        if (uniRequiredSoFar > 0) pcts.push((uniDone / uniRequiredSoFar) * 100);
+        if (uniActiveSoFar > 0) pcts.push((uniAntiNullSoFar / uniActiveSoFar) * 100);
         for (const cs of customStats) if (cs.denSoFar > 0) pcts.push((cs.doneSoFar / cs.denSoFar) * 100);
         const overallPct = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : 0;
 
@@ -1539,10 +1607,20 @@
           },
           sport: { done: sportDone, den: stichtagDoy, yearDone: sportYear, yearDen: totalDays, split: sportSplit },
           uni: {
-            done: uniDone, den: uniRequiredSoFar,
-            vacSoFar: uniVacSoFar, vacTotal: uniVacTotalYear,
+            done: uni6hSoFar,
+            antiNullDone: uniAntiNullSoFar,
+            den: uniActiveSoFar,
+            hoursSum: uniHoursSumSoFar,
+            avg: uniAvg,
+            balance: uniBalance,
+            goal6hPct: uni6hPct,
+            streak: uniStreak,
+            vacSoFar: uniVacSoFar,
+            vacTotal: uniVacTotalYear,
             vacRemaining: Math.max(0, MAX_UNI_VACATION - uniVacTotalYear),
-            yearDone: uniYear, yearDen: uniRequiredYear
+            yearDone: uni6hYear,
+            yearAntiNull: uniAntiNullYear,
+            yearDen: uniRequiredYear
           },
           phone: { done: phoneDone, den: stichtagDoy, yearDone: phoneYear, yearDen: totalDays },
           lord: { done: lordDone, den: stichtagDoy, yearDone: lordYear, yearDen: totalDays },
@@ -1570,11 +1648,16 @@
         if (d.sport === true) { filled++; done++; } else if (d.sport === false) { filled++; }
 
         if (weekday) {
+          const u = getUniState(d);
           total++;
-          if (d.uni === 'vacation') { filled++; }
-          else {
+          if (u.status === 'vacation') {
+            filled++;
+          } else {
             applicable++;
-            if (d.uni === true) { filled++; done++; } else if (d.uni === false) { filled++; }
+            if (u.status === 'hours') {
+              filled++;
+              if (u.hours > 0) done++;
+            }
           }
         }
 
@@ -1613,6 +1696,9 @@
         const balCyc = st.sleep.balance / 1.5;
         const balCycStr = (balCyc > 0 ? '+' : '') + fmtNum(balCyc, 1);
 
+        const uniBalSign = st.uni.balance > 0 ? '+' : '';
+        const uni6hStr = st.uni.goal6hPct !== null ? fmtNum(st.uni.goal6hPct, 1) + '%' : '—';
+
         document.getElementById('summaryGrid').innerHTML = `
           <div class="summary-cell">
             <div class="label">Gesamt-Quote</div>
@@ -1625,9 +1711,10 @@
             <div class="sub">Ziel ${fmtNum(SLEEP_TARGET_HOURS, 2)}h &middot; Konto ${balSign}${fmtNum(st.sleep.balance, 1)}h</div>
           </div>
           <div class="summary-cell">
-            <div class="label">Uni-Urlaubstage</div>
-            <div class="value">${st.uni.vacTotal} / ${MAX_UNI_VACATION}</div>
-            <div class="sub">${st.uni.vacRemaining} verbleibend</div>
+            <div class="label">Uni-Schnitt</div>
+            <div class="value">${st.uni.avg !== null ? fmtNum(st.uni.avg, 2) + ' h' : '—'}</div>
+            <div class="sub">Ziel 6,0 h &middot; Konto ${uniBalSign}${fmtNum(st.uni.balance, 1)} h</div>
+            <div class="sub">Streak: ${st.uni.streak} ${st.uni.streak === 1 ? 'Tag' : 'Tage'} &middot; 6h-Quote: ${uni6hStr}</div>
           </div>
           <div class="summary-cell">
             <div class="label">Fortschritt ${activeYear}</div>
@@ -1774,40 +1861,108 @@
           onToggle: (v) => toggleField(key, 'sport', v)
         });
 
-        // 4. Uni Lernen (Mo-Fr, max 30 Urlaubstage)
+        // 4. Uni (Gesamt) — Mo-Fr, 0 | 1,5 | 3,0 | 4,5 | 6,0 | ≠ | URL.
         const uniRow = document.createElement('div');
-        const vacTotal = getUsedUniVacations(`${activeYear}-12-31`);
-        const vacRem = Math.max(0, MAX_UNI_VACATION - vacTotal);
+        const stNow = computeStats(getStichtag());
+        const vacTotal = stNow.uni.vacTotal;
+        const vacRem = stNow.uni.vacRemaining;
+        const uBal = stNow.uni.balance;
+        const uBalSign = uBal > 0 ? '+' : '';
         if (!weekday) {
           uniRow.className = 'check-row row-off';
           uniRow.innerHTML = `
             <div class="check-info">
-              <div class="check-title">Uni (6&times;20 Min.)</div>
-              <div class="check-sub">Wochenende</div>
+              <div class="check-title">Uni (Gesamt)</div>
+              <div class="check-sub">Wochenende &middot; Konto: ${uBalSign}${fmtNum(uBal, 1)} h</div>
             </div>
             <div style="text-align:right; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Frei</div>
           `;
         } else {
-          const v = data.uni;
-          const uniDone = v === true || v === false || v === 'vacation';
-          uniRow.className = `check-row${uniDone ? ' is-done' : ''}`;
+          const u = getUniState(data);
+          const uniDone = u.status !== 'empty';
+          uniRow.className = `check-row wide-ctrl${uniDone ? ' is-done' : ''}`;
+          const uniPresets = [
+            { h: 0, label: '0' },
+            { h: 1.5, label: '1,5' },
+            { h: 3.0, label: '3,0' },
+            { h: 4.5, label: '4,5' },
+            { h: 6.0, label: '6,0' }
+          ];
           uniRow.innerHTML = `
             <div class="check-info">
-              <div class="check-title">Uni (6&times;20 Min.)</div>
-              <div class="check-sub">Urlaub: ${vacTotal}/${MAX_UNI_VACATION}</div>
+              <div class="check-title">Uni (Gesamt)</div>
+              <div class="check-sub">Konto: ${uBalSign}${fmtNum(uBal, 1)} h &middot; Url.: ${vacTotal}/${MAX_UNI_VACATION}</div>
             </div>
-            <div class="yn-group three">
-              <button class="btn-choice ${v === true ? 'active-yes' : ''}" data-u="yes">Ja</button>
-              <button class="btn-choice ${v === false ? 'active-no' : ''}" data-u="no">Nein</button>
-              <button class="btn-choice ${v === 'vacation' ? 'active-vac' : ''}" data-u="vac" ${v !== 'vacation' && vacRem <= 0 ? 'disabled' : ''}>Url.</button>
+            <div class="yn-group seven">
+              ${uniPresets.map(it => {
+                const active = u.status === 'hours' && !u.isCustom && u.hours === it.h;
+                const cls = active ? (it.h === 0 ? 'active-no' : 'active-yes') : '';
+                return `<button class="btn-choice ${cls}" data-uh="${it.h}" title="${it.label} Stunden">${it.label}</button>`;
+              }).join('')}
+              <button class="btn-choice ${u.status === 'hours' && u.isCustom ? (u.hours > 0 ? 'active-yes' : 'active-no') : ''}" id="btnUniCustom" title="Eigene Stundenzahl">&ne;</button>
+              <button class="btn-choice ${u.status === 'vacation' ? 'active-vac' : ''}" id="btnUniVac" ${u.status !== 'vacation' && vacRem <= 0 ? 'disabled' : ''} title="Uni-Urlaubstag">Url.</button>
             </div>
+            ${u.status === 'hours' && u.isCustom ? `
+              <div class="sleep-custom-inline">
+                <label for="customUniHours">Stunden:</label>
+                <input type="number" id="customUniHours" step="0.1" min="0" max="24" style="width:76px; padding:4px 6px;" value="${u.hours}" />
+              </div>
+            ` : ''}
           `;
-          uniRow.querySelector('[data-u="yes"]').onclick = () => toggleField(key, 'uni', true);
-          uniRow.querySelector('[data-u="no"]').onclick = () => toggleField(key, 'uni', false);
-          uniRow.querySelector('[data-u="vac"]').onclick = () => {
-            if (v !== 'vacation' && vacRem <= 0) return;
-            toggleField(key, 'uni', 'vacation');
+          uniRow.querySelectorAll('[data-uh]').forEach(btn => {
+            btn.onclick = () => {
+              const h = parseFloat(btn.dataset.uh);
+              const d = getDayData(key);
+              const cur = getUniState(d);
+              if (cur.status === 'hours' && !cur.isCustom && cur.hours === h) {
+                delete d.uni;
+                delete d.uniCustom;
+                cleanupDay(key);
+              } else {
+                d.uni = h;
+                delete d.uniCustom;
+              }
+              saveAndRefresh();
+            };
+          });
+          uniRow.querySelector('#btnUniCustom').onclick = () => {
+            const d = getDayData(key);
+            const cur = getUniState(d);
+            if (cur.status === 'hours' && cur.isCustom) {
+              delete d.uni;
+              delete d.uniCustom;
+              cleanupDay(key);
+            } else {
+              d.uni = cur.status === 'hours' ? cur.hours : 5.0;
+              d.uniCustom = true;
+            }
+            saveAndRefresh();
           };
+          uniRow.querySelector('#btnUniVac').onclick = () => {
+            if (u.status !== 'vacation' && vacRem <= 0) return;
+            const d = getDayData(key);
+            if (getUniState(d).status === 'vacation') {
+              delete d.uni;
+              delete d.uniCustom;
+              cleanupDay(key);
+            } else {
+              d.uni = 'vacation';
+              delete d.uniCustom;
+            }
+            saveAndRefresh();
+          };
+          const customUniInput = uniRow.querySelector('#customUniHours');
+          if (customUniInput) {
+            customUniInput.onchange = (e) => {
+              const v = parseFloat(String(e.target.value).replace(',', '.'));
+              if (!isNaN(v) && v >= 0 && v <= 24) {
+                const d = getDayData(key);
+                d.uni = Math.round(v * 100) / 100;
+                d.uniCustom = true;
+                saveAndRefresh();
+              }
+            };
+          }
         }
         list.appendChild(uniRow);
 
@@ -1905,7 +2060,7 @@
           { name: 'Aufstehen 06:00 Uhr', rule: 'Täglich', d1: st.wake.done, n1: st.wake.den, d2: st.wake.yearDone, n2: st.totalDays },
           { name: 'Schlaf-Rhythmus (÷ 1,5h)', rule: 'Täglich', d1: st.sleep.rhythmDone, n1: st.sleep.den, d2: st.sleep.yearDone, n2: st.totalDays },
           { name: '15 Min. Sport (Wechsel)', rule: 'Täglich', d1: st.sport.done, n1: st.sport.den, d2: st.sport.yearDone, n2: st.totalDays },
-          { name: 'Uni Lernen (6 Module)', rule: 'Mo–Fr (ohne Urlaub)', d1: st.uni.done, n1: st.uni.den, d2: st.uni.yearDone, n2: st.uni.yearDen },
+          { name: 'Uni (Gesamt ≥ 6,0h)', rule: 'Mo–Fr (ohne Url.)', d1: st.uni.done, n1: st.uni.den, d2: st.uni.yearDone, n2: st.uni.yearDen },
           { name: 'Handy 100% um 06:00', rule: 'Täglich', d1: st.phone.done, n1: st.phone.den, d2: st.phone.yearDone, n2: st.totalDays },
           { name: 'Mind. 20 Min. für den HERRN', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
           { name: '15 Min. Klavier spielen', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
@@ -1953,10 +2108,12 @@
             <div class="kv-row"><span>Liegestütze</span><strong>${sp.liegestuetze.done} / ${sp.liegestuetze.total} (${fmtPct(sp.liegestuetze.done, sp.liegestuetze.total)})</strong></div>
           </div>
           <div class="detail-box">
-            <h3>Uni-Urlaubstage</h3>
-            <div class="kv-row"><span>Genutzt bis Stichtag</span><strong>${st.uni.vacSoFar} Tage</strong></div>
-            <div class="kv-row"><span>Genutzt im Jahr ${activeYear}</span><strong>${st.uni.vacTotal} / ${MAX_UNI_VACATION}</strong></div>
-            <div class="kv-row"><span>Verbleibend</span><strong>${st.uni.vacRemaining} Tage</strong></div>
+            <h3>Uni-Bilanz (Ziel: 6,00 h)</h3>
+            <div class="kv-row"><span>Aktueller Schnitt</span><strong>${st.uni.avg !== null ? fmtNum(st.uni.avg, 2) + ' h' : '—'}</strong></div>
+            <div class="kv-row"><span>Uni-Konto</span><strong>${st.uni.balance > 0 ? '+' : ''}${fmtNum(st.uni.balance, 1)} h</strong></div>
+            <div class="kv-row"><span>6h-Quote (Ziel 80%)</span><strong>${st.uni.done} / ${st.uni.den} (${fmtPct(st.uni.done, st.uni.den)})</strong></div>
+            <div class="kv-row"><span>Anti-Null Streak</span><strong>${st.uni.streak} ${st.uni.streak === 1 ? 'Tag' : 'Tage'}</strong></div>
+            <div class="kv-row"><span>Urlaubstage (${activeYear})</span><strong>${st.uni.vacTotal} / ${MAX_UNI_VACATION} (${st.uni.vacRemaining} übrig)</strong></div>
           </div>
         `;
       }
