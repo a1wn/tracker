@@ -782,9 +782,9 @@
 
     @media (max-width: 780px) {
       :root {
-        --btn-w: 68px;
-        --btn-h: 34px;
         --btn-gap: 5px;
+        --btn-w: calc((100vw - 46px - 15px) / 4);
+        --btn-h: 36px;
       }
       .container { padding: 14px 12px 48px; }
       header { padding-bottom: 12px; margin-bottom: 12px; gap: 10px; }
@@ -801,8 +801,16 @@
       .day-banner-controls { padding: 8px; gap: 5px; }
       .check-row { min-height: 54px; padding: 9px 10px; gap: 6px; }
       .check-title { font-size: 13px; }
+      .multi-nums {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+      }
+      .multi-nums .btn-choice {
+        width: 100%;
+      }
       .btn-choice { font-size: 11px; letter-spacing: 0.02em; }
-      .sport-num-input { width: 52px; font-size: 12px; }
+      .sport-num-input { width: 48px; font-size: 12px; }
       .detail-grid { grid-template-columns: 1fr; }
       .calendar-grid { grid-template-columns: repeat(2, 1fr); }
     }
