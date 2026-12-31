@@ -26,6 +26,9 @@
       --gray-mid: #a3a3a3;
       --gray-light: #e5e5e5;
       --gray-faint: #f5f5f5;
+      --btn-w: 84px;
+      --btn-h: 36px;
+      --btn-gap: 6px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -372,13 +375,37 @@
 
     .check-row {
       display: grid;
-      grid-template-columns: 1fr 240px;
+      grid-template-columns: 1fr auto;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-height: 58px;
       padding: 10px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--bg);
+    }
+
+    .check-row.sport-row {
+      grid-template-columns: 1fr auto auto;
+    }
+
+    .check-row.multi-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .multi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .multi-nums {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--btn-gap);
     }
 
     .check-row.is-done {
@@ -406,35 +433,19 @@
       margin-top: 2px;
     }
 
-    /* Symmetrical Action Button Groups (all identical width) */
+    /* Uniform Action Button Groups (EVERY button identical width & height) */
     .yn-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      width: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--btn-gap);
       flex-shrink: 0;
     }
 
-    .yn-group.three {
-      grid-template-columns: 1fr 1fr 1fr;
-    }
-
-    .check-row.wide-ctrl {
-      grid-template-columns: 1fr 312px;
-    }
-
-    .yn-group.five {
-      grid-template-columns: repeat(5, 1fr);
-    }
-
-    .yn-group.seven {
-      grid-template-columns: repeat(7, 1fr);
-      width: 312px;
-    }
-
     .btn-choice {
-      height: 36px;
-      padding: 0 4px;
+      width: var(--btn-w);
+      height: var(--btn-h);
+      padding: 0;
       display: grid;
       place-items: center;
       text-align: center;
@@ -445,23 +456,28 @@
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
+      flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .yn-group.five .btn-choice,
-    .yn-group.seven .btn-choice {
-      font-size: 11px;
-      letter-spacing: 0;
-      text-transform: none;
+    .sport-num-input {
+      width: 64px;
+      height: var(--btn-h);
+      padding: 0 6px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
     }
 
     .sleep-custom-inline {
-      grid-column: 1 / -1;
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
-      padding-top: 6px;
+      padding-top: 2px;
       font-size: 12px;
       color: var(--muted);
     }
@@ -765,6 +781,11 @@
     }
 
     @media (max-width: 780px) {
+      :root {
+        --btn-w: 68px;
+        --btn-h: 34px;
+        --btn-gap: 5px;
+      }
       .container { padding: 14px 12px 48px; }
       header { padding-bottom: 12px; margin-bottom: 12px; gap: 10px; }
       .brand h1 { font-size: 16px; }
@@ -778,16 +799,10 @@
       .day-banner-top { padding: 14px 12px 10px; }
       .day-title { font-size: 17px; }
       .day-banner-controls { padding: 8px; gap: 5px; }
-      .check-row { grid-template-columns: 1fr 180px; min-height: 54px; padding: 9px 10px; gap: 8px; }
-      .check-row.wide-ctrl { grid-template-columns: 1fr; gap: 8px; }
+      .check-row { min-height: 54px; padding: 9px 10px; gap: 6px; }
       .check-title { font-size: 13px; }
-      .yn-group { width: 180px; gap: 3px; }
-      .yn-group.three { width: 180px; gap: 3px; }
-      .yn-group.five { width: 180px; gap: 3px; }
-      .yn-group.seven { width: 100%; gap: 3px; }
-      .btn-choice { height: 34px; padding: 0 2px; font-size: 11px; letter-spacing: 0.02em; }
-      .yn-group.five .btn-choice,
-      .yn-group.seven .btn-choice { font-size: 10px; }
+      .btn-choice { font-size: 11px; letter-spacing: 0.02em; }
+      .sport-num-input { width: 52px; font-size: 12px; }
       .detail-grid { grid-template-columns: 1fr; }
       .calendar-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -962,7 +977,7 @@
       const STORAGE_KEY = 'tracker_2027_v1';
       const MAX_UNI_VACATION = 30;
       const UNI_TARGET_HOURS = 6.0;
-      const UNI_PRESETS = [0, 1.5, 3.0, 4.5, 6.0];
+      const UNI_PRESETS = [1.5, 3.0, 4.5, 6.0];
       const GOAL_PCT = 80;
       // 5 Tage 7,5h (22:30) + 2 Tage 6,0h (00:00) = 49,5h / 7 = 7,0714h Schnitt
       const SLEEP_TARGET_HOURS = (5 * 7.5 + 2 * 6.0) / 7;
@@ -1046,7 +1061,7 @@
       }
 
       // --- Sorted JSON Serialization & Normalization (2026 / 2027 / 2028) ---
-      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'sport', 'sportNote', 'uni', 'uniCustom', 'phone', 'lord', 'piano', 'clarinet', 'family', 'reading', 'custom'];
+      const DAY_FIELD_ORDER = ['wake', 'sleepHours', 'sleepRhythmOk', 'phone', 'uni', 'uniCustom', 'sport', 'sportValue', 'sportNote', 'lord', 'piano', 'clarinet', 'family', 'reading', 'custom'];
 
       function sortDayObject(obj) {
         const sorted = {};
@@ -1770,19 +1785,20 @@
           return row;
         }
 
-        // 1. Aufstehen
+        // 1. 06:00 Aufstehen
         addYNRow({
           title: '06:00 Aufstehen',
           value: data.wake,
           onToggle: (v) => toggleField(key, 'wake', v)
         });
 
-        // 2. Schlaf (uniform row height & right-aligned controls)
+        // 2. Schlaf (≠ oben rechts neben Titel, 4 Zahlen-Buttons darunter — alle identische Größe)
         const sleepRow = document.createElement('div');
         const hasSleep = typeof data.sleepHours === 'number';
         const isOk = data.sleepRhythmOk === true;
-        sleepRow.className = `check-row${hasSleep ? ' is-done' : ''}`;
-        const bal = computeStats(getStichtag()).sleep.balance;
+        sleepRow.className = `check-row multi-row${hasSleep ? ' is-done' : ''}`;
+        const stNow = computeStats(getStichtag());
+        const bal = stNow.sleep.balance;
         const balSign = bal > 0 ? '+' : '';
         const balText = `Konto: ${balSign}${fmtNum(bal, 1)} h`;
 
@@ -1794,16 +1810,20 @@
         ];
 
         sleepRow.innerHTML = `
-          <div class="check-info">
-            <div class="check-title">Schlaf</div>
-            <div class="check-sub">${balText}</div>
+          <div class="multi-top">
+            <div class="check-info">
+              <div class="check-title">Schlaf</div>
+              <div class="check-sub">${balText}</div>
+            </div>
+            <div class="yn-group">
+              <button class="btn-choice ${hasSleep && !isOk ? 'active-no' : ''}" id="btnSleepBad" title="Nicht durch 1,5h teilbar">&ne;</button>
+            </div>
           </div>
-          <div class="yn-group five">
+          <div class="multi-nums">
             ${cycles.map(it => {
               const active = isOk && data.sleepHours === it.h;
               return `<button class="btn-choice ${active ? 'active-yes' : ''}" data-h="${it.h}" title="${it.label} Stunden">${it.label}</button>`;
             }).join('')}
-            <button class="btn-choice ${hasSleep && !isOk ? 'active-no' : ''}" id="btnSleepBad" title="Nicht durch 1,5h teilbar">&ne;</button>
           </div>
           ${hasSleep && !isOk ? `
             <div class="sleep-custom-inline">
@@ -1842,7 +1862,7 @@
         const customSleepInput = sleepRow.querySelector('#customSleep');
         if (customSleepInput) {
           customSleepInput.onchange = (e) => {
-            const v = parseFloat(e.target.value);
+            const v = parseFloat(String(e.target.value).replace(',', '.'));
             if (!isNaN(v) && v >= 0 && v <= 24) {
               const d = getDayData(key);
               d.sleepHours = v;
@@ -1853,17 +1873,15 @@
         }
         list.appendChild(sleepRow);
 
-        // 3. Sport (15 Min im 3er-Wechsel)
+        // 3. 06:00 Handy 100%
         addYNRow({
-          title: `Sport: ${sport.name}`,
-          sub: '15 Min.',
-          value: data.sport,
-          onToggle: (v) => toggleField(key, 'sport', v)
+          title: '06:00 Handy 100%',
+          value: data.phone,
+          onToggle: (v) => toggleField(key, 'phone', v)
         });
 
-        // 4. Uni (Gesamt) — Mo-Fr, 0 | 1,5 | 3,0 | 4,5 | 6,0 | ≠ | URL.
+        // 4. Uni (Gesamt) — ≠ & Url. oben rechts neben Titel, 4 Zahlen-Buttons (1,5 | 3,0 | 4,5 | 6,0) darunter
         const uniRow = document.createElement('div');
-        const stNow = computeStats(getStichtag());
         const vacTotal = stNow.uni.vacTotal;
         const vacRem = stNow.uni.vacRemaining;
         const uBal = stNow.uni.balance;
@@ -1880,27 +1898,29 @@
         } else {
           const u = getUniState(data);
           const uniDone = u.status !== 'empty';
-          uniRow.className = `check-row wide-ctrl${uniDone ? ' is-done' : ''}`;
+          uniRow.className = `check-row multi-row${uniDone ? ' is-done' : ''}`;
           const uniPresets = [
-            { h: 0, label: '0' },
             { h: 1.5, label: '1,5' },
             { h: 3.0, label: '3,0' },
             { h: 4.5, label: '4,5' },
             { h: 6.0, label: '6,0' }
           ];
           uniRow.innerHTML = `
-            <div class="check-info">
-              <div class="check-title">Uni (Gesamt)</div>
-              <div class="check-sub">Konto: ${uBalSign}${fmtNum(uBal, 1)} h &middot; Url.: ${vacTotal}/${MAX_UNI_VACATION}</div>
+            <div class="multi-top">
+              <div class="check-info">
+                <div class="check-title">Uni (Gesamt)</div>
+                <div class="check-sub">Konto: ${uBalSign}${fmtNum(uBal, 1)} h &middot; Url.: ${vacTotal}/${MAX_UNI_VACATION}</div>
+              </div>
+              <div class="yn-group">
+                <button class="btn-choice ${u.status === 'hours' && u.isCustom ? (u.hours > 0 ? 'active-yes' : 'active-no') : ''}" id="btnUniCustom" title="Eigene Stundenzahl (auch 0)">&ne;</button>
+                <button class="btn-choice ${u.status === 'vacation' ? 'active-vac' : ''}" id="btnUniVac" ${u.status !== 'vacation' && vacRem <= 0 ? 'disabled' : ''} title="Uni-Urlaubstag">Url.</button>
+              </div>
             </div>
-            <div class="yn-group seven">
+            <div class="multi-nums">
               ${uniPresets.map(it => {
                 const active = u.status === 'hours' && !u.isCustom && u.hours === it.h;
-                const cls = active ? (it.h === 0 ? 'active-no' : 'active-yes') : '';
-                return `<button class="btn-choice ${cls}" data-uh="${it.h}" title="${it.label} Stunden">${it.label}</button>`;
+                return `<button class="btn-choice ${active ? 'active-yes' : ''}" data-uh="${it.h}" title="${it.label} Stunden">${it.label}</button>`;
               }).join('')}
-              <button class="btn-choice ${u.status === 'hours' && u.isCustom ? (u.hours > 0 ? 'active-yes' : 'active-no') : ''}" id="btnUniCustom" title="Eigene Stundenzahl">&ne;</button>
-              <button class="btn-choice ${u.status === 'vacation' ? 'active-vac' : ''}" id="btnUniVac" ${u.status !== 'vacation' && vacRem <= 0 ? 'disabled' : ''} title="Uni-Urlaubstag">Url.</button>
             </div>
             ${u.status === 'hours' && u.isCustom ? `
               <div class="sleep-custom-inline">
@@ -1933,7 +1953,7 @@
               delete d.uniCustom;
               cleanupDay(key);
             } else {
-              d.uni = cur.status === 'hours' ? cur.hours : 5.0;
+              d.uni = cur.status === 'hours' ? cur.hours : 0;
               d.uniCustom = true;
             }
             saveAndRefresh();
@@ -1966,12 +1986,36 @@
         }
         list.appendChild(uniRow);
 
-        // 5. Handy 100% um 6:00
-        addYNRow({
-          title: 'Handy 100% (06:00)',
-          value: data.phone,
-          onToggle: (v) => toggleField(key, 'phone', v)
-        });
+        // 5. 15 Min. Sport (mit Zahlenfeld zwischen Titel und Ja/Nein, ohne Untertitel)
+        const sportRow = document.createElement('div');
+        const sportDone = data.sport === true || data.sport === false;
+        sportRow.className = `check-row sport-row${sportDone ? ' is-done' : ''}`;
+        const sportVal = (typeof data.sportValue === 'number' && !isNaN(data.sportValue)) ? data.sportValue : '';
+        sportRow.innerHTML = `
+          <div class="check-info">
+            <div class="check-title">15 Min. Sport: ${sport.name}</div>
+          </div>
+          <input type="number" id="sportValue" class="sport-num-input" inputmode="decimal" step="any" min="0" placeholder="#" value="${sportVal}" title="Zahl (z. B. Wdh. oder km)" />
+          <div class="yn-group">
+            <button class="btn-choice ${data.sport === true ? 'active-yes' : ''}" data-sv="yes">Ja</button>
+            <button class="btn-choice ${data.sport === false ? 'active-no' : ''}" data-sv="no">Nein</button>
+          </div>
+        `;
+        sportRow.querySelector('[data-sv="yes"]').onclick = () => toggleField(key, 'sport', true);
+        sportRow.querySelector('[data-sv="no"]').onclick = () => toggleField(key, 'sport', false);
+        sportRow.querySelector('#sportValue').onchange = (e) => {
+          const raw = String(e.target.value).trim().replace(',', '.');
+          const d = getDayData(key);
+          if (raw === '') {
+            delete d.sportValue;
+            cleanupDay(key);
+          } else {
+            const v = parseFloat(raw);
+            if (!isNaN(v) && v >= 0) d.sportValue = v;
+          }
+          saveState();
+        };
+        list.appendChild(sportRow);
 
         // 6. Zeit für den HERRN
         addYNRow({
@@ -2057,14 +2101,14 @@
           `Bis ${dObj.getDate()}. ${MONTH_NAMES[dObj.getMonth()]} ${activeYear} (Tag ${st.stichtagDoy} / ${st.totalDays} · ${st.weekdaysSoFarCount} Werktage · ${st.stichtagMonth + 1} Monate)`;
 
         const rows = [
-          { name: 'Aufstehen 06:00 Uhr', rule: 'Täglich', d1: st.wake.done, n1: st.wake.den, d2: st.wake.yearDone, n2: st.totalDays },
+          { name: '06:00 Aufstehen', rule: 'Täglich', d1: st.wake.done, n1: st.wake.den, d2: st.wake.yearDone, n2: st.totalDays },
           { name: 'Schlaf-Rhythmus (÷ 1,5h)', rule: 'Täglich', d1: st.sleep.rhythmDone, n1: st.sleep.den, d2: st.sleep.yearDone, n2: st.totalDays },
-          { name: '15 Min. Sport (Wechsel)', rule: 'Täglich', d1: st.sport.done, n1: st.sport.den, d2: st.sport.yearDone, n2: st.totalDays },
+          { name: '06:00 Handy 100%', rule: 'Täglich', d1: st.phone.done, n1: st.phone.den, d2: st.phone.yearDone, n2: st.totalDays },
           { name: 'Uni (Gesamt ≥ 6,0h)', rule: 'Mo–Fr (ohne Url.)', d1: st.uni.done, n1: st.uni.den, d2: st.uni.yearDone, n2: st.uni.yearDen },
-          { name: 'Handy 100% um 06:00', rule: 'Täglich', d1: st.phone.done, n1: st.phone.den, d2: st.phone.yearDone, n2: st.totalDays },
-          { name: 'Mind. 20 Min. für den HERRN', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
-          { name: '15 Min. Klavier spielen', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
-          { name: '15 Min. Klarinette spielen', rule: 'Täglich', d1: st.clarinet.done, n1: st.clarinet.den, d2: st.clarinet.yearDone, n2: st.totalDays },
+          { name: '15 Min. Sport (Wechsel)', rule: 'Täglich', d1: st.sport.done, n1: st.sport.den, d2: st.sport.yearDone, n2: st.totalDays },
+          { name: '20 Min. HERR', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
+          { name: '15 Min. Klavier', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
+          { name: '15 Min. Klarinette', rule: 'Täglich', d1: st.clarinet.done, n1: st.clarinet.den, d2: st.clarinet.yearDone, n2: st.totalDays },
           { name: '30 Min. Familie', rule: 'Täglich', d1: st.family.done, n1: st.family.den, d2: st.family.yearDone, n2: st.totalDays },
           { name: '15 Min. Lesen', rule: 'Täglich (Zug)', d1: st.reading.done, n1: st.reading.den, d2: st.reading.yearDone, n2: st.totalDays },
           ...st.customStats.map(c => ({
