@@ -1482,7 +1482,7 @@
         const weekdaysSoFar = daysSoFar.filter(isWeekday);
 
         let wakeDone = 0, sleepRhythmDone = 0, sleepLoggedDays = 0, sleepTotalHours = 0;
-        let sportDone = 0, phoneDone = 0, lordDone = 0, pianoDone = 0, clarinetDone = 0, familyDone = 0, readingDone = 0;
+        let sportDone = 0, phoneDone = 0, pianoDone = 0, clarinetDone = 0, familyDone = 0, readingDone = 0;
         const sportSplit = {
           joggen: { done: 0, total: 0 },
           klimmzuege: { done: 0, total: 0 },
@@ -1501,7 +1501,6 @@
           sportSplit[sp.key].total++;
           if (d?.sport === true) { sportDone++; sportSplit[sp.key].done++; }
           if (d?.phone === true) phoneDone++;
-          if (d?.lord === true) lordDone++;
           if (d?.piano === true) pianoDone++;
           if (d?.clarinet === true) clarinetDone++;
           if (d?.family === true) familyDone++;
@@ -1548,7 +1547,7 @@
         const uniVacTotalYear = getUsedUniVacations(`${activeYear}-12-31`);
         const uniRequiredYear = Math.max(0, totalWeekdays - uniVacTotalYear);
 
-        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uni6hYear = 0, uniAntiNullYear = 0, phoneYear = 0, lordYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0, readingYear = 0;
+        let wakeYear = 0, sleepRhythmYear = 0, sportYear = 0, uni6hYear = 0, uniAntiNullYear = 0, phoneYear = 0, pianoYear = 0, clarinetYear = 0, familyYear = 0, readingYear = 0;
         for (const k of allDays) {
           const d = state.days[k];
           if (!d) continue;
@@ -1563,7 +1562,6 @@
             }
           }
           if (d.phone === true) phoneYear++;
-          if (d.lord === true) lordYear++;
           if (d.piano === true) pianoYear++;
           if (d.clarinet === true) clarinetYear++;
           if (d.family === true) familyYear++;
@@ -1608,7 +1606,6 @@
           (sleepRhythmDone / stichtagDoy) * 100,
           (sportDone / stichtagDoy) * 100,
           (phoneDone / stichtagDoy) * 100,
-          (lordDone / stichtagDoy) * 100,
           (pianoDone / stichtagDoy) * 100,
           (clarinetDone / stichtagDoy) * 100,
           (familyDone / stichtagDoy) * 100,
@@ -1646,7 +1643,6 @@
             yearDen: uniRequiredYear
           },
           phone: { done: phoneDone, den: stichtagDoy, yearDone: phoneYear, yearDen: totalDays },
-          lord: { done: lordDone, den: stichtagDoy, yearDone: lordYear, yearDen: totalDays },
           piano: { done: pianoDone, den: stichtagDoy, yearDone: pianoYear, yearDen: totalDays },
           clarinet: { done: clarinetDone, den: stichtagDoy, yearDone: clarinetYear, yearDen: totalDays },
           family: { done: familyDone, den: stichtagDoy, yearDone: familyYear, yearDen: totalDays },
@@ -1686,9 +1682,6 @@
 
         total++; applicable++;
         if (d.phone === true) { filled++; done++; } else if (d.phone === false) { filled++; }
-
-        total++; applicable++;
-        if (d.lord === true) { filled++; done++; } else if (d.lord === false) { filled++; }
 
         total++; applicable++;
         if (d.piano === true) { filled++; done++; } else if (d.piano === false) { filled++; }
@@ -2025,14 +2018,7 @@
         };
         list.appendChild(sportRow);
 
-        // 6. Zeit für den HERRN
-        addYNRow({
-          title: '20 Min. HERR',
-          value: data.lord,
-          onToggle: (v) => toggleField(key, 'lord', v)
-        });
-
-        // 7. 15 Min. Klavier spielen
+        // 6. 15 Min. Klavier spielen
         addYNRow({
           title: '15 Min. Klavier',
           value: data.piano,
@@ -2114,7 +2100,6 @@
           { name: '06:00 Handy 100%', rule: 'Täglich', d1: st.phone.done, n1: st.phone.den, d2: st.phone.yearDone, n2: st.totalDays },
           { name: 'Uni (Gesamt ≥ 6,0h)', rule: 'Mo–Fr (ohne Url.)', d1: st.uni.done, n1: st.uni.den, d2: st.uni.yearDone, n2: st.uni.yearDen },
           { name: '15 Min. Sport (Wechsel)', rule: 'Täglich', d1: st.sport.done, n1: st.sport.den, d2: st.sport.yearDone, n2: st.totalDays },
-          { name: '20 Min. HERR', rule: 'Täglich', d1: st.lord.done, n1: st.lord.den, d2: st.lord.yearDone, n2: st.totalDays },
           { name: '15 Min. Klavier', rule: 'Täglich', d1: st.piano.done, n1: st.piano.den, d2: st.piano.yearDone, n2: st.totalDays },
           { name: '15 Min. Klarinette', rule: 'Täglich', d1: st.clarinet.done, n1: st.clarinet.den, d2: st.clarinet.yearDone, n2: st.totalDays },
           { name: '30 Min. Familie', rule: 'Täglich', d1: st.family.done, n1: st.family.den, d2: st.family.yearDone, n2: st.totalDays },
