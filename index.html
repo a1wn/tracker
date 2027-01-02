@@ -207,10 +207,10 @@
       margin-top: 2px;
     }
 
-    /* Symmetrical Tabs (4 equal columns) */
+    /* Symmetrical Tabs (5 equal columns) */
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       border: 1px solid var(--border-strong);
       margin-bottom: 16px;
     }
@@ -715,6 +715,146 @@
     .cal-day.lvl-2 { background: #a3a3a3; border-color: #a3a3a3; color: #111111; }
     .cal-day.lvl-1 { background: #e5e5e5; border-color: #a3a3a3; color: #111111; }
 
+    /* Finance View */
+    .fin-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 14px;
+    }
+
+    .fin-bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fin-manual-form {
+      display: none;
+      grid-template-columns: 120px 1fr 100px 140px auto;
+      gap: 6px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      margin-bottom: 14px;
+    }
+
+    .fin-manual-form.open { display: grid; }
+
+    .pocket-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .pocket-cell {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--bg);
+    }
+
+    .pocket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .pocket-name {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pocket-rule {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .pocket-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pocket-input-row input {
+      width: 100%;
+      padding: 5px 7px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tx-list {
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .tx-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 92px 136px 28px;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      background: var(--bg);
+    }
+
+    .tx-row.tx-muted {
+      background: #f5f5f5;
+      color: var(--dim);
+    }
+
+    .tx-payee {
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tx-sub {
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tx-amt {
+      text-align: right;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tx-cat-sel {
+      padding: 4px 5px;
+      font-size: 11px;
+      width: 100%;
+    }
+
+    .tx-del {
+      padding: 3px 0;
+      text-align: center;
+      font-size: 12px;
+      border: 1px solid transparent;
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .tx-del:hover { border-color: var(--border); color: var(--black); }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -813,6 +953,11 @@
       .sport-num-input { width: 48px; font-size: 12px; }
       .detail-grid { grid-template-columns: 1fr; }
       .calendar-grid { grid-template-columns: repeat(2, 1fr); }
+      .pocket-grid { grid-template-columns: repeat(2, 1fr); }
+      .fin-manual-form { grid-template-columns: 1fr 1fr; }
+      .tx-row { grid-template-columns: 64px 1fr 78px; gap: 6px; padding: 9px 10px; }
+      .tx-cat-sel { grid-column: 1 / 3; }
+      .tx-del { justify-self: end; width: 28px; }
     }
 
     @media (max-width: 520px) {
@@ -838,11 +983,12 @@
     <!-- 4-Column Symmetrical Summary -->
     <div class="summary-grid" id="summaryGrid"></div>
 
-    <!-- 4-Column Symmetrical Tabs -->
+    <!-- 5-Column Symmetrical Tabs -->
     <div class="tabs">
       <button class="tab-btn active" data-view="daily">Check</button>
       <button class="tab-btn" data-view="stats">Auswertung</button>
       <button class="tab-btn" data-view="calendar" id="tabCalendar">Kalender</button>
+      <button class="tab-btn" data-view="finance">Geld</button>
       <button class="tab-btn" data-view="settings">Settings</button>
     </div>
 
@@ -918,7 +1064,56 @@
       </div>
       <div class="calendar-grid" id="calendarGrid"></div>
     </section>
-    <!-- VIEW 4: SETTINGS -->
+    <!-- VIEW 4: FINANCE (GELD / C24) -->
+    <section id="view-finance" class="view">
+      <div class="summary-grid" id="finSummaryGrid"></div>
+
+      <div class="fin-bar">
+        <div class="fin-bar-group">
+          <select id="finPeriodSelect"></select>
+          <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="finShowTransfers" style="width:auto; padding:0;" />
+            Umbuchungen
+          </label>
+        </div>
+        <div class="fin-bar-group">
+          <button id="btnFinImportCsv" class="solid">+ C24 CSV</button>
+          <input type="file" id="finCsvInput" accept=".csv,text/csv" style="display:none" />
+          <button id="btnFinToggleManual">+ Manuell</button>
+        </div>
+      </div>
+
+      <div class="fin-manual-form" id="finManualForm">
+        <input type="date" id="finManDate" />
+        <input type="text" id="finManPayee" placeholder="Empfänger / Zweck" />
+        <input type="number" id="finManAmount" step="0.01" placeholder="-12,50" />
+        <select id="finManCat"></select>
+        <button id="btnFinManAdd" class="solid">Hinzufügen</button>
+      </div>
+
+      <div id="finImportMsg" style="font-size:12px; color:var(--muted); margin-bottom:10px; display:none;"></div>
+
+      <div class="pocket-grid" id="finPocketGrid"></div>
+
+      <div class="table-scroll">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>Ausgaben-Kategorie</th>
+              <th class="num">Buchungen</th>
+              <th class="num">Summe</th>
+              <th class="num">Anteil</th>
+              <th class="bar-cell">Balken</th>
+            </tr>
+          </thead>
+          <tbody id="finCatBody"></tbody>
+        </table>
+      </div>
+
+      <div class="tx-list" id="finTxList"></div>
+    </section>
+
+    <!-- VIEW 5: SETTINGS -->
     <section id="view-settings" class="view">
       <div class="settings-stack">
         <div class="settings-box">
@@ -1104,8 +1299,153 @@
         return {
           years: ALLOWED_YEARS,
           customCategories: state.customCategories || [],
-          days: sortedYearsObj
+          days: sortedYearsObj,
+          finance: state.finance || defaultFinance()
         };
+      }
+
+      // --- Finance Helpers (C24 CSV, Categories, Privacy-Safe) ---
+      const FIN_CATEGORIES = [
+        'Fixkosten',
+        'Lebensmittel',
+        'Mobilität',
+        'Shopping',
+        'Freizeit & Gastro',
+        'Uni',
+        'Spende',
+        'Sonstiges',
+        'Einnahmen',
+        'Umbuchung',
+        'Ignorieren'
+      ];
+
+      const FIN_POCKETS = [
+        { key: 'fixkosten', name: 'Fixkosten', rule: 'Max 100 € → Alltag' },
+        { key: 'alltag', name: 'Alltag', rule: 'Max 150 € → Notgroschen' },
+        { key: 'notgroschen', name: 'Notgroschen', rule: 'Ziel 2.500 € → Spaß' },
+        { key: 'spass', name: 'Spaß', rule: 'Max 50 € → Sparen' },
+        { key: 'sparen', name: 'Sparen', rule: 'Langfristig' },
+        { key: 'spende', name: 'Spende', rule: '10% · Monatsende raus' }
+      ];
+
+      function defaultFinance() {
+        return { transactions: [], balances: {} };
+      }
+
+      function normalizeFinance(raw) {
+        if (!raw || typeof raw !== 'object') return defaultFinance();
+        return {
+          transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
+          balances: (raw.balances && typeof raw.balances === 'object') ? raw.balances : {}
+        };
+      }
+
+      function fmtEur(n) {
+        const sign = n < 0 ? '-' : '';
+        return sign + Math.abs(n).toFixed(2).replace('.', ',') + ' €';
+      }
+
+      function mapC24Category(txType, c24Cat, c24Sub, payee, purpose, amount) {
+        const t = (txType || '').toLowerCase();
+        const c = (c24Cat || '').toLowerCase();
+        const s = (c24Sub || '').toLowerCase();
+        const p = ((payee || '') + ' ' + (purpose || '')).toLowerCase();
+
+        if (t.includes('umbuchung') || t === 'sparen' || c.includes('umbuchung') || c.includes('geldanlage') || p.includes('aufrundung') || p.includes('einkommensverteiler')) {
+          return 'Umbuchung';
+        }
+        if (amount > 0) {
+          return 'Einnahmen';
+        }
+        if (p.includes('spende') || p.includes('gemeinde') || p.includes('nehemia') || p.includes('kollekte')) {
+          return 'Spende';
+        }
+        if (c.includes('versicherung') || c.includes('mobilfunk') || c.includes('bankkarten') || t.includes('gebühr') || p.includes('netflix') || p.includes('prime video') || p.includes('google*google*one') || p.includes('sparhandy') || p.includes('miete')) {
+          return 'Fixkosten';
+        }
+        if (c.includes('lebensmittel') || s.includes('supermarkt') || p.includes('edeka') || p.includes('netto') || p.includes('penny') || p.includes('aldi') || p.includes('lidl') || p.includes('rewe')) {
+          return 'Lebensmittel';
+        }
+        if (c.includes('mobilität') || s.includes('tanken') || s.includes('parken') || p.includes('esso') || p.includes('aral') || p.includes('shell') || p.includes('rail') || p.includes('bahn')) {
+          return 'Mobilität';
+        }
+        if (c.includes('restaurant') || c.includes('freizeit') || p.includes('mcdonald') || p.includes('kebap') || p.includes('steam') || p.includes('kino')) {
+          return 'Freizeit & Gastro';
+        }
+        if (p.includes('fh dortmund') || p.includes('mensa') || p.includes('uni ')) {
+          return 'Uni';
+        }
+        if (c.includes('shopping') || c.includes('wohnen') || p.includes('amazon') || p.includes('asos') || p.includes('mediamarkt') || p.includes('back market') || p.includes('action') || p.includes('toom')) {
+          return 'Shopping';
+        }
+        return 'Sonstiges';
+      }
+
+      function parseC24Csv(text) {
+        const clean = text.replace(/^\uFEFF/, '');
+        const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return [];
+        const delim = lines[0].includes(';') ? ';' : ',';
+
+        function splitLine(line) {
+          const out = [];
+          let cur = '', inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { inQ = !inQ; }
+            else if (ch === delim && !inQ) { out.push(cur.trim()); cur = ''; }
+            else { cur += ch; }
+          }
+          out.push(cur.trim());
+          return out;
+        }
+
+        const header = splitLine(lines[0]).map(h => h.toLowerCase());
+        const idx = (names) => header.findIndex(h => names.some(n => h.includes(n)));
+        const iType = idx(['transaktionstyp', 'typ']);
+        const iDate = idx(['buchungsdatum', 'datum']);
+        const iAmt = idx(['betrag']);
+        const iPayee = idx(['zahlungsempfänger', 'empfänger', 'auftraggeber']);
+        const iPurpose = idx(['verwendungszweck']);
+        const iDesc = idx(['beschreibung']);
+        const iAcc = idx(['kontoname']);
+        const iCat = idx(['kategorie']);
+        const iSub = idx(['unterkategorie']);
+
+        if (iDate < 0 || iAmt < 0) {
+          throw new Error('CSV-Spalten (Buchungsdatum / Betrag) nicht erkannt.');
+        }
+
+        const imported = [];
+        for (let r = 1; r < lines.length; r++) {
+          const cols = splitLine(lines[r]);
+          const rawDate = cols[iDate] || '';
+          const dm = rawDate.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+          const isoMatch = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          let dateIso = '';
+          if (dm) dateIso = `${dm[3]}-${dm[2]}-${dm[1]}`;
+          else if (isoMatch) dateIso = rawDate;
+          else continue;
+
+          const rawAmt = (cols[iAmt] || '').replace(/[€\s]/g, '').replace(/\./g, '').replace(',', '.');
+          const amount = parseFloat(rawAmt);
+          if (isNaN(amount)) continue;
+
+          const txType = iType >= 0 ? cols[iType] : '';
+          const payee = (iPayee >= 0 ? cols[iPayee] : '') || 'Unbekannt';
+          const purpose = iPurpose >= 0 ? cols[iPurpose] : '';
+          const desc = iDesc >= 0 ? cols[iDesc] : '';
+          const account = iAcc >= 0 ? cols[iAcc] : '';
+          const c24Cat = iCat >= 0 ? cols[iCat] : '';
+          const c24Sub = iSub >= 0 ? cols[iSub] : '';
+          const category = mapC24Category(txType, c24Cat, c24Sub, payee, purpose + ' ' + desc, amount);
+
+          // Privacy-safe object: NO IBAN, NO BIC, NO Kontonummer!
+          const note = (purpose || desc || '').slice(0, 60);
+          const id = `${dateIso}|${amount.toFixed(2)}|${payee.slice(0, 24)}|${account.slice(0, 16)}|${note.slice(0, 24)}`;
+          imported.push({ id, date: dateIso, amount: Math.round(amount * 100) / 100, payee: payee.slice(0, 50), account: account.slice(0, 24), note, category });
+        }
+        return imported;
       }
 
       function normalizeLoadedDays(rawDays) {
@@ -1193,20 +1533,23 @@
 
           let remoteDays = {};
           let remoteCats = [];
+          let remoteFin = null;
           if (content && content !== '{}') {
             try {
               const parsed = JSON.parse(content);
               remoteDays = normalizeLoadedDays(parsed.days);
               remoteCats = Array.isArray(parsed.customCategories) ? parsed.customCategories : [];
+              if (parsed.finance) remoteFin = normalizeFinance(parsed.finance);
             } catch (e) { console.warn('Gist Inhalt nicht lesbar:', e); }
           }
 
-          const remoteHasData = Object.keys(remoteDays).length > 0 || remoteCats.length > 0;
-          const localHasData = Object.keys(state.days).length > 0 || state.customCategories.length > 0;
+          const remoteHasData = Object.keys(remoteDays).length > 0 || remoteCats.length > 0 || (remoteFin && (remoteFin.transactions.length > 0 || Object.keys(remoteFin.balances).length > 0));
+          const localHasData = Object.keys(state.days).length > 0 || state.customCategories.length > 0 || (state.finance && state.finance.transactions.length > 0);
 
           if (remoteHasData) {
             state.days = remoteDays;
             state.customCategories = remoteCats;
+            if (remoteFin) state.finance = remoteFin;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             const now = new Date();
             const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
@@ -1376,11 +1719,12 @@
             return {
               years: ALLOWED_YEARS,
               days: parsed.days || {},
-              customCategories: parsed.customCategories || []
+              customCategories: parsed.customCategories || [],
+              finance: normalizeFinance(parsed.finance)
             };
           }
         } catch (e) { console.error(e); }
-        return { years: ALLOWED_YEARS, days: {}, customCategories: [] };
+        return { years: ALLOWED_YEARS, days: {}, customCategories: [], finance: defaultFinance() };
       }
 
       function saveState() {
@@ -2241,12 +2585,188 @@
         document.getElementById('ghFilename').value = ghConfig.filename || 'daten.json';
       }
 
+      // --- Render Finance View ---
+      let finPeriod = 'all'; // 'all', 'YYYY', or 'YYYY-MM'
+      let finShowTransfers = false;
+
+      function renderFinance() {
+        if (!state.finance) state.finance = defaultFinance();
+        const txs = state.finance.transactions || [];
+
+        // Populate period dropdown dynamically from available months + current year
+        const monthSet = new Set();
+        for (const t of txs) if (t.date && t.date.length >= 7) monthSet.add(t.date.slice(0, 7));
+        const months = Array.from(monthSet).sort().reverse();
+        const yearSet = new Set([String(activeYear), ...months.map(m => m.slice(0, 4))]);
+        const years = Array.from(yearSet).sort().reverse();
+
+        const sel = document.getElementById('finPeriodSelect');
+        if (finPeriod !== 'all' && !years.includes(finPeriod) && !months.includes(finPeriod)) {
+          finPeriod = months.length ? months[0] : 'all';
+        }
+        const opts = [
+          `<option value="all">Alle Zeiträume</option>`,
+          ...years.map(y => `<option value="${y}">Jahr ${y}</option>`),
+          ...months.map(ym => {
+            const [y, m] = ym.split('-');
+            return `<option value="${ym}">${MONTH_NAMES[Number(m) - 1]} ${y}</option>`;
+          })
+        ];
+        sel.innerHTML = opts.join('');
+        sel.value = finPeriod;
+
+        // Filter transactions for period
+        const periodTxs = txs.filter(t => {
+          if (finPeriod === 'all') return true;
+          return t.date && t.date.startsWith(finPeriod);
+        });
+
+        let income = 0, expense = 0;
+        const catTotals = {};
+        const catCounts = {};
+        for (const t of periodTxs) {
+          if (t.category === 'Umbuchung' || t.category === 'Ignorieren') continue;
+          if (t.amount > 0 && t.category === 'Einnahmen') {
+            income += t.amount;
+          } else if (t.amount < 0) {
+            const abs = Math.abs(t.amount);
+            expense += abs;
+            const c = t.category || 'Sonstiges';
+            catTotals[c] = (catTotals[c] || 0) + abs;
+            catCounts[c] = (catCounts[c] || 0) + 1;
+          } else if (t.amount > 0) {
+            income += t.amount;
+          }
+        }
+        const net = income - expense;
+        const saveRate = income > 0 ? (net / income) * 100 : null;
+        const tithe = income * 0.10;
+
+        document.getElementById('finSummaryGrid').innerHTML = `
+          <div class="summary-cell">
+            <div class="label">Einnahmen</div>
+            <div class="value">${fmtEur(income)}</div>
+            <div class="sub">Ohne Umbuchungen</div>
+          </div>
+          <div class="summary-cell">
+            <div class="label">Ausgaben</div>
+            <div class="value">${fmtEur(expense)}</div>
+            <div class="sub">Echte Ausgaben</div>
+          </div>
+          <div class="summary-cell">
+            <div class="label">Bilanz</div>
+            <div class="value">${net > 0 ? '+' : ''}${fmtEur(net)}</div>
+            <div class="sub">${saveRate !== null ? 'Sparquote: ' + fmtNum(saveRate, 1) + '%' : '—'}</div>
+          </div>
+          <div class="summary-cell">
+            <div class="label">Spende (10% Soll)</div>
+            <div class="value">${fmtEur(tithe)}</div>
+            <div class="sub">Aus Einnahmen</div>
+          </div>
+        `;
+
+        // Pocket Waterfall Balances
+        const pGrid = document.getElementById('finPocketGrid');
+        pGrid.innerHTML = FIN_POCKETS.map(p => {
+          const val = state.finance.balances?.[p.key];
+          return `
+            <div class="pocket-cell">
+              <div class="pocket-head">
+                <span class="pocket-name">${p.name}</span>
+                <span class="pocket-rule">${p.rule}</span>
+              </div>
+              <div class="pocket-input-row">
+                <input type="number" step="0.01" data-pocket="${p.key}" placeholder="Stand €" value="${typeof val === 'number' ? val : ''}" />
+              </div>
+            </div>
+          `;
+        }).join('');
+        pGrid.querySelectorAll('[data-pocket]').forEach(inp => {
+          inp.onchange = (e) => {
+            const raw = String(e.target.value).trim().replace(',', '.');
+            const k = inp.dataset.pocket;
+            if (raw === '') delete state.finance.balances[k];
+            else {
+              const v = parseFloat(raw);
+              if (!isNaN(v)) state.finance.balances[k] = Math.round(v * 100) / 100;
+            }
+            saveState();
+          };
+        });
+
+        // Category breakdown table
+        const expCats = Object.keys(catTotals).sort((a, b) => catTotals[b] - catTotals[a]);
+        const catBody = document.getElementById('finCatBody');
+        if (!expCats.length) {
+          catBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">Noch keine Ausgaben im gewählten Zeitraum. Lade oben eine C24-CSV hoch oder trage manuell ein.</td></tr>`;
+        } else {
+          catBody.innerHTML = expCats.map(c => {
+            const sum = catTotals[c];
+            const pct = expense > 0 ? (sum / expense) * 100 : 0;
+            return `
+              <tr>
+                <td><strong>${c}</strong></td>
+                <td class="num">${catCounts[c]}</td>
+                <td class="num"><strong>${fmtEur(sum)}</strong></td>
+                <td class="num">${fmtNum(pct, 1)}%</td>
+                <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct)}%"></div></div></td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Transaction list
+        const visibleTxs = periodTxs
+          .filter(t => finShowTransfers || t.category !== 'Umbuchung')
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        const txList = document.getElementById('finTxList');
+        if (!visibleTxs.length) {
+          txList.innerHTML = `<div style="padding:14px; font-size:12px; color:var(--muted); text-align:center; border-bottom:1px solid var(--border);">Keine Buchungen angezeigt.</div>`;
+        } else {
+          txList.innerHTML = visibleTxs.slice(0, 250).map(t => {
+            const muted = t.category === 'Umbuchung' || t.category === 'Ignorieren';
+            const dParts = (t.date || '').split('-');
+            const dFmt = dParts.length === 3 ? `${dParts[2]}.${dParts[1]}.${dParts[0].slice(2)}` : t.date;
+            const sub = [t.account, t.note].filter(Boolean).join(' · ');
+            return `
+              <div class="tx-row${muted ? ' tx-muted' : ''}">
+                <div>${dFmt}</div>
+                <div style="min-width:0;">
+                  <div class="tx-payee">${t.payee}</div>
+                  ${sub ? `<div class="tx-sub">${sub}</div>` : ''}
+                </div>
+                <div class="tx-amt">${t.amount > 0 ? '+' : ''}${fmtEur(t.amount)}</div>
+                <select class="tx-cat-sel" data-txid="${t.id.replace(/"/g, '&quot;')}">
+                  ${FIN_CATEGORIES.map(c => `<option value="${c}" ${t.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+                <button class="tx-del" data-deltx="${t.id.replace(/"/g, '&quot;')}" title="Löschen">&times;</button>
+              </div>
+            `;
+          }).join('');
+
+          txList.querySelectorAll('.tx-cat-sel').forEach(s => {
+            s.onchange = () => {
+              const tx = state.finance.transactions.find(x => x.id === s.dataset.txid);
+              if (tx) { tx.category = s.value; saveAndRefresh(); }
+            };
+          });
+          txList.querySelectorAll('.tx-del').forEach(b => {
+            b.onclick = () => {
+              state.finance.transactions = state.finance.transactions.filter(x => x.id !== b.dataset.deltx);
+              saveAndRefresh();
+            };
+          });
+        }
+      }
+
       function renderAll() {
         renderYearChrome();
         renderSummary();
         renderDaily();
         renderStats();
         renderCalendar();
+        renderFinance();
       }
 
       function saveAndRefresh() {
@@ -2365,11 +2885,79 @@
             if (!parsed || typeof parsed !== 'object' || !parsed.days) throw new Error('Ungültiges Format');
             state.days = normalizeLoadedDays(parsed.days);
             state.customCategories = parsed.customCategories || [];
+            if (parsed.finance) state.finance = normalizeFinance(parsed.finance);
             saveAndRefresh();
           } catch (err) { alert('Fehler beim Laden: ' + err.message); }
         };
         reader.readAsText(file);
         importInput.value = '';
+      };
+
+      // Finance Events (C24 CSV Import & Manual Entry)
+      document.getElementById('finManCat').innerHTML = FIN_CATEGORIES
+        .filter(c => c !== 'Umbuchung' && c !== 'Ignorieren')
+        .map(c => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('finManDate').value = toKey(new Date());
+
+      document.getElementById('finPeriodSelect').onchange = (e) => {
+        finPeriod = e.target.value;
+        renderFinance();
+      };
+      document.getElementById('finShowTransfers').onchange = (e) => {
+        finShowTransfers = e.target.checked;
+        renderFinance();
+      };
+      document.getElementById('btnFinToggleManual').onclick = () => {
+        document.getElementById('finManualForm').classList.toggle('open');
+      };
+      document.getElementById('btnFinManAdd').onclick = () => {
+        const date = document.getElementById('finManDate').value || toKey(new Date());
+        const payee = document.getElementById('finManPayee').value.trim();
+        const rawAmt = String(document.getElementById('finManAmount').value).replace(',', '.');
+        const amount = parseFloat(rawAmt);
+        const category = document.getElementById('finManCat').value;
+        if (!payee || isNaN(amount)) return;
+        const signed = (category !== 'Einnahmen' && amount > 0) ? -amount : amount;
+        state.finance.transactions.push({
+          id: `man_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date, amount: Math.round(signed * 100) / 100, payee, account: 'Manuell', note: '', category
+        });
+        document.getElementById('finManPayee').value = '';
+        document.getElementById('finManAmount').value = '';
+        finPeriod = date.slice(0, 7);
+        saveAndRefresh();
+      };
+
+      const finCsvInput = document.getElementById('finCsvInput');
+      document.getElementById('btnFinImportCsv').onclick = () => finCsvInput.click();
+      finCsvInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const msgEl = document.getElementById('finImportMsg');
+          try {
+            const parsed = parseC24Csv(reader.result);
+            const existingIds = new Set(state.finance.transactions.map(t => t.id));
+            let added = 0, transfers = 0;
+            for (const tx of parsed) {
+              if (existingIds.has(tx.id)) continue;
+              existingIds.add(tx.id);
+              state.finance.transactions.push(tx);
+              added++;
+              if (tx.category === 'Umbuchung') transfers++;
+            }
+            if (parsed.length && parsed[0].date) finPeriod = parsed[0].date.slice(0, 7);
+            msgEl.style.display = 'block';
+            msgEl.textContent = `C24 CSV importiert: ${added} neue Buchungen (davon ${transfers} Umbuchungen automatisch ausgeblendet). IBAN/Kontonummer wurden nicht gespeichert.`;
+            saveAndRefresh();
+          } catch (err) {
+            msgEl.style.display = 'block';
+            msgEl.textContent = 'CSV-Fehler: ' + err.message;
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+        finCsvInput.value = '';
       };
 
       // Hide desktop-only local file section on mobile browsers (e.g. Android Chrome)
