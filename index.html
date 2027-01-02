@@ -1163,6 +1163,18 @@
         </div>
 
         <div class="settings-box">
+          <h2>Geld-Daten l&ouml;schen (monatsweise)</h2>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            L&ouml;scht alle Geld-Buchungen eines ausgew&auml;hlten Monats (z. B. vor einem neuen CSV-Import).
+          </div>
+          <div class="settings-actions" style="align-items:center;">
+            <select id="finDeleteMonthSelect" style="min-width:210px;"></select>
+            <button id="btnFinDeleteMonth">Monat l&ouml;schen</button>
+          </div>
+          <div id="finDeleteMsg" style="font-size:12px; color:var(--muted); margin-top:8px;"></div>
+        </div>
+
+        <div class="settings-box">
           <h2>Backup (Export / Import)</h2>
           <div class="settings-actions">
             <button id="btnExport">Export JSON</button>
@@ -2760,6 +2772,34 @@
         }
       }
 
+      function renderFinDeleteSelect() {
+        const sel = document.getElementById('finDeleteMonthSelect');
+        const btn = document.getElementById('btnFinDeleteMonth');
+        if (!sel || !btn) return;
+        const txs = state.finance?.transactions || [];
+        const counts = {};
+        for (const t of txs) {
+          if (t.date && t.date.length >= 7) {
+            const ym = t.date.slice(0, 7);
+            counts[ym] = (counts[ym] || 0) + 1;
+          }
+        }
+        const months = Object.keys(counts).sort().reverse();
+        if (!months.length) {
+          sel.innerHTML = `<option value="">Keine Geld-Daten vorhanden</option>`;
+          btn.disabled = true;
+          return;
+        }
+        btn.disabled = false;
+        sel.innerHTML = [
+          ...months.map(ym => {
+            const [y, m] = ym.split('-');
+            return `<option value="${ym}">${MONTH_NAMES[Number(m) - 1]} ${y} (${counts[ym]} Buchungen)</option>`;
+          }),
+          `<option value="__ALL__">Alle Monate (${txs.length} Buchungen)</option>`
+        ].join('');
+      }
+
       function renderAll() {
         renderYearChrome();
         renderSummary();
@@ -2767,6 +2807,7 @@
         renderStats();
         renderCalendar();
         renderFinance();
+        renderFinDeleteSelect();
       }
 
       function saveAndRefresh() {
@@ -2958,6 +2999,29 @@
         };
         reader.readAsText(file, 'utf-8');
         finCsvInput.value = '';
+      };
+
+      // Delete Finance data by month (in Settings)
+      document.getElementById('btnFinDeleteMonth').onclick = () => {
+        const sel = document.getElementById('finDeleteMonthSelect');
+        const val = sel.value;
+        if (!val) return;
+        const txs = state.finance?.transactions || [];
+        const msgEl = document.getElementById('finDeleteMsg');
+        if (val === '__ALL__') {
+          if (!confirm(`Wirklich ALLE ${txs.length} Geld-Buchungen löschen?`)) return;
+          state.finance.transactions = [];
+          msgEl.textContent = 'Alle Geld-Buchungen wurden gelöscht.';
+          saveAndRefresh();
+          return;
+        }
+        const [y, m] = val.split('-');
+        const label = `${MONTH_NAMES[Number(m) - 1]} ${y}`;
+        const count = txs.filter(t => t.date && t.date.startsWith(val)).length;
+        if (!confirm(`Wirklich alle ${count} Buchungen für ${label} löschen?`)) return;
+        state.finance.transactions = txs.filter(t => !(t.date && t.date.startsWith(val)));
+        msgEl.textContent = `${count} Buchungen aus ${label} gelöscht.`;
+        saveAndRefresh();
       };
 
       // Hide desktop-only local file section on mobile browsers (e.g. Android Chrome)
